@@ -157,7 +157,7 @@ Final review (24 December): 15 backend and 26 frontend tests passed, with zero f
 
 Read the [test-case matrix](docs/TEST_CASES.md) for scope and expected outcomes, and the [verification notes](docs/VERIFICATION.md) for actual results and evidence. Docker Compose starts the database services only. The [Compose configuration checks](docs/test-evidence/2026-12-24-docker-compose.txt) passed, but container startup was blocked because Docker Engine was unavailable. A networked PostgreSQL and Redis were used independently for the runtime tests.
 
-## Assumptions and improvements
+## Notes: assumptions and improvements
 
 - The four reading slots are labels, not enforced clock times. Values are entered manually in mg/dL. Dates are stored without time of day; the default application time zone is Asia/Kolkata.
 - Statistics ignore empty slots. Previous month means the entire preceding calendar month, not a rolling 30-day period.
@@ -168,4 +168,4 @@ Read the [test-case matrix](docs/TEST_CASES.md) for scope and expected outcomes,
 - Short-lived access tokens may remain valid until expiry after logout. Cross-tab refresh coordination, shared rate limits, keyset pagination for large datasets and immediate revocation are useful future improvements.
 - For production use, strengthen network security, audit and consent policy, privacy/retention controls, testing and operational monitoring. Use real patient data only in a properly evaluated clinical system.
 
-This implementation was prepared with AI assistance. The code and decisions are documented so they can be reviewed, understood and explained.
+This implementation was prepared with AI assistance. The code and decisions are documented for review and the technical walkthrough. The development milestones were originally saved as project archives; Git history imports those actual snapshots on 24 December. The commit dates reflect the import, not the original development timestamps.
