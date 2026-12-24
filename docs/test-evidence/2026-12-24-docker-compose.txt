@@ -1,0 +1,42 @@
+Sweety — Docker Compose verification
+Executed: 2026-12-24 16:33:58 UTC
+Official standalone Docker Compose CLI (release checksum verified).
+Docker Compose version v5.8.1
+
+$ docker compose --env-file .env.example config --quiet
+Exit code: 0
+
+$ docker compose --env-file .env.example config --services
+postgres
+redis
+Exit code: 0
+
+$ docker compose --env-file .env.example config --images
+postgres:17
+redis:7-alpine
+Exit code: 0
+
+$ sh -n infra/init-db.sh
+Exit code: 0
+
+$ docker compose --env-file .env.example config --format json (checked bind mounts, ports and health checks)
+postgres image: postgres:17
+  port: 127.0.0.1 5432 -> 5432
+  health check: ['CMD-SHELL', 'pg_isready -U postgres -d sweety']
+  bind: infra/init-db.sh -> /docker-entrypoint-initdb.d/01-init-db.sh (read-only, exists)
+  bind: server/src/database/migrations/001_initial.sql -> /opt/sweety/001_initial.sql (read-only, exists)
+  bind: server/src/database/migrations/002_daily_reminders.sql -> /opt/sweety/002_daily_reminders.sql (read-only, exists)
+  bind: server/src/database/migrations/003_doctor.sql -> /opt/sweety/003_doctor.sql (read-only, exists)
+  bind: server/src/database/migrations/004_report_revisions.sql -> /opt/sweety/004_report_revisions.sql (read-only, exists)
+  bind: server/src/database/migrations/roles.example.sql -> /opt/sweety/roles.sql (read-only, exists)
+redis image: redis:7-alpine
+  port: 127.0.0.1 6379 -> 6379
+  health check: ['CMD', 'redis-cli', 'ping']
+PASS: configuration, all bind mounts and local-only port mappings.
+Exit code: 0
+
+$ docker compose --env-file .env.example -p sweety-compose-verification up -d --wait postgres redis
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+Exit code: 1
+
+Result: Compose configuration checks passed. Container startup blocked because Docker Engine is unavailable in this environment. No container health or persistence tests were run. Prior independent PostgreSQL, Redis and BullMQ runtime tests remain valid; they are not Docker tests.

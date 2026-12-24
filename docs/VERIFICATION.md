@@ -13,6 +13,7 @@ The source was formatted for readability before the final test run. Authenticati
 | Networked PostgreSQL 17.12 | Migrations, restricted application role, seed and HTTP smoke checks passed | [Live services log](test-evidence/2026-12-24-live-services.txt) |
 | Redis 7.2.8 report cache | Hit, expiry, isolation, invalidation, outage fallback and recovery passed | [Live services log](test-evidence/2026-12-24-live-services.txt) |
 | Actual BullMQ 6.9.0 worker and Redis + PostgreSQL | Scheduler, queue processing, retry, patient filtering, persistent logs and replay passed | [Backend log](test-evidence/2026-12-24-backend-tests.txt), [live services log](test-evidence/2026-12-24-live-services.txt) |
+| Docker Compose configuration (v5.8.1) | Passed; container startup blocked by unavailable Docker Engine | [Compose command output](test-evidence/2026-12-24-docker-compose.txt) |
 | Chromium patient and doctor browser smoke tests | Both passed, including representative responsive views | [Browser log](test-evidence/2026-12-24-browser-tests.txt) |
 
 The automated total is 41 tests (15 backend and 26 frontend). The backend suite uses PGlite for the SQL tests, including the job retry case with real Redis. Separate live smoke tests use an actual networked PostgreSQL database, Redis and the BullMQ worker. These checks are additional to the 41 automated cases.
@@ -41,7 +42,7 @@ Follow the [setup guide](../README.md#local-setup-windows-powershell) to start a
 
 ## Limits of this verification
 
-- Docker Compose was configured for PostgreSQL and Redis but Docker was not available to execute it. The services were started separately and tested.
+- The official Docker Compose CLI validated the configuration, images, local port bindings, read-only mounts and init script syntax. The actual `up -d --wait` command failed because the Docker Engine was unavailable. Container health and volume persistence remain unverified. The PostgreSQL, Redis and BullMQ runtime checks above were run separately. [Actual output](test-evidence/2026-12-24-docker-compose.txt).
 - The browser checks use Chromium viewport emulation. Physical devices, all browser engines and production load were not tested.
 - The interface is Apple Liquid Glass-inspired; it uses a spring animation and optical bevel effect with fallbacks, not a full native Apple or Liquid Rust renderer. There is no measured FPS claim.
 - The reminder worker writes logs only. There is no external notification delivery, no clinical decision support, and no production privacy or compliance claim.

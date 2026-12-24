@@ -60,7 +60,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Seeded example login: `demo@example.test` / `demo-only-12345` (fictional development demo only). Register your own fictional test user if you prefer. Both client/server use `Asia/Kolkata` calendar dates by default; set `VITE_APP_TIME_ZONE` and `APP_TIME_ZONE` consistently if you choose a different policy. For native PostgreSQL instead of Compose, follow the [backend setup](server/README.md) to create the roles/database, migrate and grant privileges. Docker setup is optional and must be tested in an installed Docker environment.
+Open `http://localhost:5173`. Seeded example login: `demo@example.test` / `demo-only-12345` (fictional development demo only). Register your own fictional test user if you prefer. Both client/server use `Asia/Kolkata` calendar dates by default; set `VITE_APP_TIME_ZONE` and `APP_TIME_ZONE` consistently if you choose a different policy. For native PostgreSQL instead of Compose, follow the [backend setup](server/README.md) to create the roles/database, migrate and grant privileges. Docker setup is optional. The Compose configuration passed validation; starting containers still needs a working Docker Engine.
 
 ### Optional Redis and BullMQ (free local software)
 
@@ -155,7 +155,7 @@ The backend suite includes isolated PostgreSQL-compatible integration tests. For
 
 Final review (24 December): 15 backend and 26 frontend tests passed, with zero failures. The real-service checks also passed for PostgreSQL, Redis (including outage/recovery) and BullMQ, and both Chromium browser smoke tests passed.
 
-Read the [test-case matrix](docs/TEST_CASES.md) for scope and expected outcomes, and the [verification notes](docs/VERIFICATION.md) for actual results and evidence. Docker Compose starts the database services only; Docker itself was unavailable in the verification environment. A networked PostgreSQL and Redis were used independently instead.
+Read the [test-case matrix](docs/TEST_CASES.md) for scope and expected outcomes, and the [verification notes](docs/VERIFICATION.md) for actual results and evidence. Docker Compose starts the database services only. The [Compose configuration checks](docs/test-evidence/2026-12-24-docker-compose.txt) passed, but container startup was blocked because Docker Engine was unavailable. A networked PostgreSQL and Redis were used independently for the runtime tests.
 
 ## Assumptions and improvements
 
