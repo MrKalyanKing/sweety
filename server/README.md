@@ -97,6 +97,8 @@ email/slot 409, rate limiting 429.
   an app with direct credentials must be treated as trusted service code.
   The brief does not require full HIPAA/compliance certification. No real data.
 
+The optional custom report route is `GET /api/reports/range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` (bearer auth). It returns `{startDate,endDate,stats:{highest,lowest,average,count}}` calculated in one parameterized SQL query using inclusive dates and the authenticated patient ID. Invalid, reversed, or future dates are rejected. The original report route is unchanged.
+
 ## Tests
 
 `npm test` executes ten HTTP tests through the Express entry point and real

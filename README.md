@@ -10,7 +10,7 @@ The assessment is due 25 December 2026. No real patient data should be entered i
 
 ## Features
 
-- Four-slot daily journal and the required daily, month-to-date and previous-month reports.
+- Four-slot daily journal and the required daily, month-to-date and previous-month reports, plus a custom inclusive date-range report.
 - Custom theme-aware date picker, plus a paginated reading-history view with a database-backed count and page-size controls.
 
 ## Local setup

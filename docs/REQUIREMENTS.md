@@ -61,6 +61,11 @@ Base path `/api`; local development uses Vite's `/api` proxy. All protected endp
 | PATCH /readings/:id | Edit own reading |
 | DELETE /readings/:id | Delete own reading |
 | GET /reports?date=YYYY-MM-DD | Daily, month-to-date, previous month summaries |
+| GET /reports/range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD | Additional custom-range summary with inclusive dates |
+
+### Custom report period (additional user-requested feature)
+
+The original assessment specifies three fixed periods; the fourth Custom range tab is an independent enhancement. It has two branded calendar pickers and an Apply range button. Both endpoints are calendar dates; start must be on or before end and neither may be in the future. The frontend validates before sending, and the backend independently validates the authenticated request using its configured timezone. The SQL aggregate uses patient ID plus inclusive BETWEEN dates; only the four statistics and the selected bounds are returned. Empty periods use null statistics and count zero. The default is the equivalent day one calendar month earlier (clamped to the last valid day) through the selected date.
 
 ### History pagination (bonus)
 

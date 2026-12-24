@@ -37,6 +37,17 @@ try{
  await page.screenshot({path:path+'/03-reports.png',fullPage:true});
  await page.getByRole('button',{name:'Month to date'}).click();await page.getByRole('button',{name:'Previous month'}).click();await page.getByText('141',{exact:false}).first().waitFor();
  console.log('PASS browser daily, month-to-date and prior month reports');
+ await page.getByRole('button',{name:'Custom range'}).click();
+ await page.getByRole('heading',{name:'Select a date range'}).waitFor();
+ const start=page.getByRole('button',{name:/Start date:.*Open calendar/});
+ await start.click();await page.locator('.sweety-calendar').getByRole('button',{name:'Today',exact:true}).click();
+ await page.getByRole('button',{name:'Apply range'}).click();
+ const stats=page.locator('.stat-grid');
+ await stats.getByText('128.3',{exact:true}).waitFor();
+ await page.screenshot({path:path+'/07-custom-range.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+ await page.setViewportSize({width:1440,height:900});
+ console.log('PASS custom calendar date range and report totals, mobile layout');
  await page.getByRole('link',{name:'Journal'}).click();await page.getByRole('button',{name:'Delete After dinner',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();await page.getByRole('button',{name:'Add After dinner',exact:true}).waitFor();console.log('PASS browser delete');
  await page.getByRole('button',{name:'Previous day',exact:true}).click();
  for(const [slot,value] of [['Morning (fasting)','105'],['After breakfast','125']]){

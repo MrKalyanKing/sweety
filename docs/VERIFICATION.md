@@ -5,7 +5,7 @@
 | Area | Actual verification | Result |
 |---|---|---|
 | Backend | `npm run build` (TypeScript) | Passed |
-| Backend | `npm test` — 10 HTTP integration tests with PGlite (embedded PostgreSQL engine) | 10/10 passed |
+| Backend | `npm test` — 11 HTTP integration tests with PGlite (embedded PostgreSQL engine) | 11/11 passed |
 | Frontend | `npm run build` (TypeScript + Vite production bundle) | Passed |
 | Frontend | `npm test` — validation, calendar math, keyboard date navigation and damped-spring integration | 15/15 passed |
 | Real PostgreSQL | Disposable local PostgreSQL 17.12 via temporary embedded server binary; actual `pg` network pool, migrations, grants and seed | Passed |
@@ -14,10 +14,12 @@
 | Real HTTP API | Isolation: independent patient cannot see, edit or delete another's record | Passed |
 | Real HTTP API | Daily, month-to-date, prior-month aggregates and range boundaries | Passed |
 | Real HTTP API | Out-of-range/fractional/future-date validation | Passed |
+| Real HTTP API | Custom date range: inclusive cross-month totals, patient isolation and invalid date rejection | Passed |
 | Real HTTP API | Paginated history with total count, ordered non-overlapping pages, invalid bounds and patient isolation | Passed |
 | Real HTTP API | Concurrent refresh rotation produced one success and one rejection; subsequent logout/reuse rejected | Passed |
 | Browser | Real localhost Vite + Express + PostgreSQL: seeded login and journal, validation, create/edit/delete, three reports, refresh on reload, sign-out, protected route | Passed |
 | Browser | Custom calendar keyboard navigation, future-month block, focus return and nested dialog Esc; history page-size and forward/back controls | Passed |
+| Browser | Custom date range selection, same-day report totals, responsive tab layout | Passed |
 | Browser | 390×844 viewport: reports without horizontal overflow; no uncaught JS page exceptions in tested flow | Passed |
 
 The live HTTP test is `scripts/live-smoke.mjs`. The browser smoke test is `scripts/browser-smoke.mjs`, using Playwright for the local test application (not external sites). Existing test run used an isolated PostgreSQL server and headless Chromium packaged for the cloud environment. No employer system, public hosting, or real medical data was involved.
@@ -43,6 +45,7 @@ Alternatively set `PLAYWRIGHT_CHROMIUM_PATH` to a locally installed compatible C
 - `04-mobile-reports.png`: responsive report view with synthetic readings.
 - `05-calendar.png`: the new custom, theme-aware calendar.
 - `06-history.png`: paginated reading history, six synthetic records and five per page.
+- `07-custom-range.png`: additional custom date-range report and clipboard count icon.
 
 The new palette proposal remains pending approval; screenshots retain the existing colours.
 

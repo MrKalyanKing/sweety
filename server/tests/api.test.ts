@@ -138,3 +138,19 @@ test('pagination rejects malformed, unsafe and oversized parameters; remains aut
  const unauthorized=await request(app).get('/api/readings?page=1&limit=20');
  assert.equal(unauthorized.status,401);
 });
+
+test('custom date range includes both endpoints, excludes other patients and handles empty results',async()=>{
+ const get=(token:string,startDate:string,endDate:string)=>request(app).get('/api/reports/range').query({startDate,endDate}).set('Authorization',bearer(token));
+ const range=await get(token,'2024-12-31','2025-01-01');
+ assert.equal(range.status,200,JSON.stringify(range.body));
+ assert.deepEqual(range.body,{startDate:'2024-12-31',endDate:'2025-01-01',stats:{highest:140,lowest:80,average:110,count:2}});
+ const single=await get(token,'2024-12-31','2024-12-31');
+ assert.deepEqual(single.body.stats,{highest:80,lowest:80,average:80,count:1});
+ const empty=await get(tokenB,'2024-12-31','2025-01-01');
+ assert.deepEqual(empty.body.stats,{highest:null,lowest:null,average:null,count:0});
+ for(const [start,end] of [['2025-01-01','2024-12-31'],['2025-02-30','2025-03-01'],['2999-01-01','2999-01-02'],['0000-01-01','2025-01-01']]){
+  assert.equal((await get(token,start!,end!)).status,400);
+ }
+ assert.equal((await request(app).get('/api/reports/range').query({startDate:'2025-01-01'}).set('Authorization',bearer(token))).status,400);
+ assert.equal((await request(app).get('/api/reports/range?startDate=2025-01-01&endDate=2025-01-02')).status,401);
+});

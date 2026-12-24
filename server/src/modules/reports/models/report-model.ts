@@ -16,3 +16,11 @@ export async function getReport(db:Database,userId:string,date:string){
  (SELECT ${stats} FROM bounded WHERE reading_date BETWEEN $4::date AND $5::date) monthly`,[userId,date,first,previousFirst,previousLast]);
  return result.rows[0]!;
 }
+
+export async function getRangeReport(db:Database,userId:string,startDate:string,endDate:string){
+ const result=await db.query<{stats:import('../entities/report.js').Stats}>(`
+ SELECT ${stats} AS stats FROM readings
+ WHERE user_id=$1 AND reading_date BETWEEN $2::date AND $3::date
+ `,[userId,startDate,endDate]);
+ return {startDate,endDate,stats:result.rows[0]!.stats};
+}
