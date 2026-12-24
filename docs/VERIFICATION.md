@@ -18,6 +18,10 @@ The source was formatted for readability before the final test run. Authenticati
 
 The automated total is 41 tests (15 backend and 26 frontend). The backend suite uses PGlite for the SQL tests, including the job retry case with real Redis. Separate live smoke tests use an actual networked PostgreSQL database, Redis and the BullMQ worker. These checks are additional to the 41 automated cases.
 
+## Final Git-readiness rerun
+
+Both builds passed again. The default backend suite passed 14 tests and skipped the Redis-dependent queue test because a test Redis URL was not set. All 26 frontend tests passed. The earlier full Redis-enabled run above remains the evidence for the 15th backend test. [Rerun output](test-evidence/2026-12-24-final-git-check.txt).
+
 ## What the live checks show
 
 - **PostgreSQL:** real migrations and grants, seed and health check; concurrent duplicate creates returned one success and one conflict; a patient could not access another patient's readings; date ranges and averages matched the expected results; refresh rotation allowed only one request to succeed.
