@@ -1,0 +1,31 @@
+import {chromium} from 'playwright-core';
+import { fileURLToPath } from 'node:url';
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const base='http://localhost:5173';const path=fileURLToPath(new URL('../docs/screenshots/',import.meta.url));
+await mkdir(path,{recursive:true});
+const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH}: {})});
+try{
+ const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,timezoneId:'Asia/Kolkata'});
+ const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base,{waitUntil:'networkidle'});
+ await page.getByRole('heading',{name:'Welcome back.'}).waitFor();
+ await page.screenshot({path:path+'/01-login.png',fullPage:true});
+ await page.getByLabel('Email address').fill('demo@example.test');await page.getByLabel('Password',{exact:true}).fill('demo-only-12345');await page.getByRole('button',{name:'Sign in'}).click();
+ await page.getByRole('heading',{name:'Glucose readings'}).waitFor();await page.getByText('98',{exact:false}).first().waitFor();
+ await page.screenshot({path:path+'/02-journal.png',fullPage:true});console.log('PASS browser login and seeded journal');
+ await page.getByRole('button',{name:'Add After dinner',exact:true}).click();await page.getByLabel('Glucose value (mg/dL)').fill('39');await page.getByRole('dialog').getByRole('button',{name:'Add reading'}).click();await page.getByText('Value must be between 40 and 600 mg/dL.').waitFor();
+ await page.getByLabel('Glucose value (mg/dL)').fill('150');await page.getByRole('dialog').getByRole('button',{name:'Add reading'}).click();await page.getByRole('button',{name:'Edit After dinner',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Edit After dinner',exact:true}).click();await page.getByLabel('Glucose value (mg/dL)').fill('155');await page.getByRole('button',{name:'Save changes'}).click();await page.getByText('155',{exact:false}).first().waitFor();
+ console.log('PASS browser validation, create and edit');
+ await page.getByRole('link',{name:'Reports'}).click();await page.getByRole('heading',{name:'Reports'}).waitFor();await page.getByRole('heading',{name:'Daily readings'}).waitFor();
+ await page.screenshot({path:path+'/03-reports.png',fullPage:true});
+ await page.getByRole('button',{name:'Month to date'}).click();await page.getByRole('button',{name:'Previous month'}).click();await page.getByText('141',{exact:false}).first().waitFor();
+ console.log('PASS browser daily, month-to-date and prior month reports');
+ await page.getByRole('link',{name:'Journal'}).click();await page.getByRole('button',{name:'Delete After dinner',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();await page.getByRole('button',{name:'Add After dinner',exact:true}).waitFor();console.log('PASS browser delete');
+ await page.reload({waitUntil:'networkidle'});await page.getByRole('heading',{name:'Glucose readings'}).waitFor();console.log('PASS session refresh after reload');
+ await page.setViewportSize({width:390,height:844});await page.getByRole('link',{name:'Reports'}).click();await page.getByRole('heading',{name:'Reports'}).waitFor();await page.getByRole('heading',{name:'Daily readings'}).waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await page.screenshot({path:path+'/04-mobile-reports.png',fullPage:true});console.log('PASS mobile reports layout without horizontal overflow');
+ await page.getByRole('button',{name:'Sign out'}).click();await page.getByRole('heading',{name:'Welcome back.'}).waitFor();
+ await page.goto(base+'/reports');await page.getByRole('heading',{name:'Welcome back.'}).waitFor();console.log('PASS sign out and protected route');assert.deepEqual(errors,[]);console.log('PASS no uncaught page exceptions');
+}finally{await browser.close();}

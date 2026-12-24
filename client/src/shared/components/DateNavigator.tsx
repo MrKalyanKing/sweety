@@ -1,0 +1,4 @@
+import { ChevronLeft,ChevronRight } from 'lucide-react';
+import { formatDate,stepDate,todayLocal,validDate } from '../utils/dates';
+import { Button } from './Button';
+export function DateNavigator({date,onChange}:{date:string;onChange:(value:string)=>void}){const today=todayLocal();return <div className="date-nav"><Button variant="secondary" type="button" aria-label="Previous day" onClick={()=>onChange(stepDate(date,-1))}><ChevronLeft size={19}/></Button><div className="date-field"><label htmlFor="selected-date">{date===today?'Today':formatDate(date)}</label><input id="selected-date" aria-label="Selected date" type="date" max={today} value={date} onChange={e=>{if(validDate(e.target.value)&&e.target.value<=today)onChange(e.target.value);}}/></div><Button variant="secondary" type="button" disabled={date>=today} aria-label="Next day" onClick={()=>onChange(stepDate(date,1))}><ChevronRight size={19}/></Button></div>;}

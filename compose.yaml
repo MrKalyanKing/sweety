@@ -1,0 +1,24 @@
+# Optional local PostgreSQL setup. Do not expose this development database publicly.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Create root .env from .env.example}
+      POSTGRES_DB: sweety
+      SWEETY_OWNER_PASSWORD: ${SWEETY_OWNER_PASSWORD:?Set database owner password}
+      SWEETY_APP_PASSWORD: ${SWEETY_APP_PASSWORD:?Set database app password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - sweety_db:/var/lib/postgresql/data
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/01-init-db.sh:ro
+      - ./server/src/database/migrations/001_initial.sql:/opt/sweety/001_initial.sql:ro
+      - ./server/src/database/migrations/roles.example.sql:/opt/sweety/roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sweety"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  sweety_db:

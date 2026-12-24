@@ -1,0 +1,11 @@
+{
+ "name": "sweety-assessment",
+ "private": true,
+ "version": "0.1.0",
+ "type": "module",
+ "scripts": {
+   "test:api": "node scripts/live-smoke.mjs",
+   "test:browser": "node scripts/browser-smoke.mjs"
+ },
+ "devDependencies": { "playwright-core": "1.66.1" }
+}
