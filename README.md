@@ -17,9 +17,33 @@ The assessment is due 25 December 2026. No real patient data should be entered i
 
 See the individual client/server READMEs for exact commands and environment variables. Install Node.js/npm and PostgreSQL. Run the database migrations and seed before starting the backend, then the Vite client. Copy each `.env.example` to `.env` and replace demo credentials/secret placeholders with locally generated secrets. Never commit `.env` files. Backend defaults to port 3000 and Vite forwards `/api` to it.
 
-## Notes
+## Notes: assumptions, decisions and limitations
 
-This is an AI-assisted implementation for the candidate's review. It is not a clinically validated or production-ready health product. Use fabricated demo readings only. The Liquid Glass visual reference is the open-source Liquid Rust showcase and Apple design guidance; details of actual browser implementation and fallback are documented separately. Future production work would include real HTTPS deployment, robust operational monitoring, security testing and applicable health-data privacy review. No source has been published or submitted.
+These are the assumptions made where the brief did not specify a behaviour, and the known limits of this implementation.
+
+### Assumptions
+
+| Topic | Assumption / design decision |
+|---|---|
+| Input and units | A patient manually enters a whole-number measurement in mg/dL from their meter. No device integration, conversion, clinical interpretation, or medical recommendation is implied. |
+| Calendar dates | Store a PostgreSQL DATE without time-of-day. Today is evaluated in the same configurable IANA timezone on client and server (Asia/Kolkata by default). Future readings are invalid. All four slots are labels rather than enforced clock-time windows. |
+| Patient identity | Each sign-up is a patient. A patient can access only their own readings; doctor access is an optional employer bonus not implemented. There is no admin portal. |
+| Duplicate readings | A date and slot uniquely identify a patient's measurement. Duplicate attempts return HTTP 409, including concurrent requests. Four valid slots make a fifth distinct record impossible. A user must edit an existing record instead of overwriting it automatically. |
+| Reports | Daily is the selected date; month-to-date is the first day through the selected date; monthly is the whole preceding calendar month, not a rolling 30-day period. The extra custom-range tab accepts inclusive start/end dates. Average is the arithmetic mean of recorded values, rounded to one decimal; missing slots are excluded, not treated as zero. No data returns null statistics and count 0. |
+| Pagination | History defaults to page 1/20 records and returns complete patient-scoped count metadata. Date-only journal calls stay unpaginated because the domain allows at most four readings. Historical ordering is date descending, slot chronological, then stable ID. Offset pagination is enough for this small assessment. |
+| Authentication | Short-lived JWT access tokens stay in memory; rotating refresh tokens are sent in HttpOnly cookies and represented by hashes in the database. Logout revokes the refresh session; a previously issued access token may persist until its short expiry. |
+| Database permissions | A migration owner performs DDL; the application role has limited CRUD rights. Resource ownership is enforced on every API query. Native PostgreSQL row-level security is not implemented. |
+| Concurrency and idempotency | Unique constraints and atomic SQL writes protect duplicates and refresh rotation. Row locking is performed by PostgreSQL where writes need it, not added indiscriminately. An identical repeated create gets a conflict rather than replaying its original response; persistent idempotency keys were intentionally not added. |
+| Design | The web UI is inspired by Apple Liquid Glass, not an exact native renderer. It uses 50% translucent material, a damped-spring indicator, approximate optical bevel effects when supported and accessible fallbacks. Full WebGPU/WASM compositing and a measured FPS benchmark were not attempted. |
+
+### With more time
+
+- Add a monthly line chart, explicit doctor-to-patient assignment authorization, Redis report-cache invalidation and BullMQ reminders if the scope benefits from them. The assignment labels these as optional.
+- Add cross-tab session coordination, immediate access-token revocation if required, shared rate-limit storage for multiple servers, keyset pagination for larger histories, broader accessibility and load testing, and deployment-specific HTTPS/security validation.
+- The optional PostgreSQL Docker configuration is provided; Docker itself was unavailable in the verification environment. Equivalent migrations, grants, seed, and pooled networked PostgreSQL were tested independently. Test Docker Compose on the target machine.
+- The application is a demonstration using synthetic data, not a clinically validated or production-ready product. Real deployment requires privacy/security review and operational safeguards.
+
+This is an AI-assisted implementation for review and understanding. The project has not been published or submitted. Refer to [requirements and architecture](docs/REQUIREMENTS.md) and [verification notes](docs/VERIFICATION.md) for technical details and test evidence.
 
 ### Quick start (Windows PowerShell)
 
@@ -54,6 +78,8 @@ npm run dev
 Open `http://localhost:5173`. Seeded example login: `demo@example.test` / `demo-only-12345` (fictional development demo only). Register your own fictional test user if you prefer. Both client/server use `Asia/Kolkata` calendar dates by default; set `VITE_APP_TIME_ZONE` and `APP_TIME_ZONE` consistently if you choose a different policy. For native PostgreSQL instead of Compose, follow `server/README.md` to create the roles/database, migrate and grant privileges. Docker setup is optional and must be tested in an installed Docker environment.
 
 ### Tests and builds
+
+Backend: 11 HTTP integration tests using PGlite; frontend: 15 unit tests and 10 rendered React Testing Library reading-form tests (jsdom + user-event; only the service boundary is mocked). The separate localhost smoke tests exercise networked PostgreSQL and real browser interaction.
 
 ```powershell
 cd server

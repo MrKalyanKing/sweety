@@ -101,11 +101,11 @@ The optional custom report route is `GET /api/reports/range?startDate=YYYY-MM-DD
 
 ## Tests
 
-`npm test` executes ten HTTP tests through the Express entry point and real
+`npm test` executes eleven HTTP tests through the Express entry point and real
 PostgreSQL SQL using an isolated in-memory PGlite (Postgres WASM) engine.
 The suite covers auth, hash storage, JWT expiration/rotation, origin rejection,
 patient isolation, input validation, slot duplicates, reading CRUD,
-report math/date boundaries, pagination boundaries, strict query validation and history isolation. This verifies SQL semantics and concurrent
+report math/date boundaries, pagination boundaries, strict query validation and history isolation, inclusive custom ranges, and invalid range rejection. This verifies SQL semantics and concurrent
 HTTP requests on the embedded engine. It does not exercise a remote networked
 PostgreSQL instance, actual pool contention, simultaneous multi-connection row
 locks, role grants or production HTTPS. If a local PostgreSQL server is

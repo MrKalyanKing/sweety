@@ -7,7 +7,7 @@
 | Backend | `npm run build` (TypeScript) | Passed |
 | Backend | `npm test` — 11 HTTP integration tests with PGlite (embedded PostgreSQL engine) | 11/11 passed |
 | Frontend | `npm run build` (TypeScript + Vite production bundle) | Passed |
-| Frontend | `npm test` — validation, calendar math, keyboard date navigation and damped-spring integration | 15/15 passed |
+| Frontend | `npm test` — 15 unit tests (validation, calendar math, keyboard date navigation and damped spring), 10 rendered component tests with React Testing Library + user-event | 25/25 passed |
 | Real PostgreSQL | Disposable local PostgreSQL 17.12 via temporary embedded server binary; actual `pg` network pool, migrations, grants and seed | Passed |
 | Real PostgreSQL permissions | Runtime user attempted CREATE TABLE and was denied (SQLSTATE 42501) | Passed |
 | Real HTTP API | Concurrent duplicate creates returned 201 + 409; one record persisted | Passed |
@@ -21,6 +21,8 @@
 | Browser | Custom calendar keyboard navigation, future-month block, focus return and nested dialog Esc; history page-size and forward/back controls | Passed |
 | Browser | Custom date range selection, same-day report totals, responsive tab layout | Passed |
 | Browser | 390×844 viewport: reports without horizontal overflow; no uncaught JS page exceptions in tested flow | Passed |
+
+The reading-form component suite uses jsdom and simulates user input with the actual React form, validators and event handlers; only the API service boundary is mocked. It covers blank input, lower/upper bounds, decimals, duplicates, valid creation, editing, API failure and retry, cancellation and pending-request protection. Real HTTP and browser smoke tests separately exercise the actual network/database and custom calendar.
 
 The live HTTP test is `scripts/live-smoke.mjs`. The browser smoke test is `scripts/browser-smoke.mjs`, using Playwright for the local test application (not external sites). Existing test run used an isolated PostgreSQL server and headless Chromium packaged for the cloud environment. No employer system, public hosting, or real medical data was involved.
 
