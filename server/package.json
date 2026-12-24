@@ -9,16 +9,20 @@
     "start": "node dist/server.js",
     "test": "node --import tsx --test tests/*.test.ts",
     "migrate": "node --import tsx src/database/migrate.ts",
-    "seed": "node --import tsx src/database/seed.ts"
+    "seed": "node --import tsx src/database/seed.ts",
+    "worker": "node --import tsx src/jobs/reminder-worker.ts",
+    "worker:start": "node dist/jobs/reminder-worker.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "bullmq": "^6.9.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.1",
     "helmet": "^8.1.0",
+    "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.16.0",
     "zod": "^3.25.0"

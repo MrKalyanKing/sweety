@@ -1,0 +1,45 @@
+✔ date parsing and report window handle leap dates and year rollover (1708.35687ms)
+✔ register; bcrypt storage; duplicate normalized email rejected; valid login (1649.202197ms)
+✔ refresh cookie rotates atomically, old token rejected and logout revokes session (32.49665ms)
+✔ protected API rejects missing, expired and wrong-type tokens (11.779068ms)
+✔ validates reading bounds, integer, slot, date and forbidden userId (34.979038ms)
+✔ concurrent duplicate readings rejected; list and edit owned reading only (30.28273ms)
+✔ reports provide precise ranges, aggregate statistics, slot order and isolation (42.217164ms)
+✔ all four slots allowed and backend database constraint rejects a fifth duplicate (16.53444ms)
+✔ history pagination uses stable order, exact patient-only total and pages (53.651427ms)
+✔ pagination rejects malformed, unsafe and oversized parameters; remains authenticated (276.414686ms)
+✔ custom date range includes both endpoints, excludes other patients and handles empty results (19.034495ms)
+✔ doctor login, role guard, patient assignments and live revocation (1504.802147ms)
+✔ reminder schedule derives the correct local date near UTC midnight (20.303915ms)
+✔ daily reminder SQL logs incomplete patients once per date and skips doctors (1521.522622ms)
+✔ real BullMQ scheduler, worker, retry and idempotency against isolated Redis queue (888.602242ms)
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
+ℹ skipped 0
+PASS real PostgreSQL registration
+PASS concurrent duplicate creation (two HTTP requests)
+PASS patient isolation on list, edit and delete
+PASS valid data and report period boundaries
+PASS paginated reading history and patient isolation
+PASS monthly trend uses real chronological readings and patient isolation
+PASS custom report date range and isolation
+PASS validation boundaries
+PASS atomic refresh rotation under overlap
+All live HTTP checks passed.
+PASS real Redis cache entry, expiry, repeat hit, browser no-store
+PASS transactional cache invalidation after create, update and delete
+PASS patient-specific cache key, no cross-user reuse
+PASS real Redis + BullMQ scheduler, worker and PostgreSQL reminder log: fewer than four only, doctors excluded, replay idempotent
+PASS browser login and seeded journal
+PASS custom calendar, disabled future month and keyboard focus restoration
+PASS browser validation, create and edit
+PASS browser daily, month-to-date, prior month reports and monthly line chart at desktop/tablet/mobile widths
+PASS custom calendar date range and report totals, mobile layout
+PASS browser delete
+PASS real paginated history, page size and forward/backward navigation
+PASS session refresh after reload
+PASS mobile reports layout without horizontal overflow
+PASS sign out and protected route
+PASS no uncaught page exceptions
+PASS doctor browser: assigned-only view, three tabs, route protection, mobile, sign-out

@@ -9,6 +9,9 @@ CREATE ROLE sweety_app LOGIN PASSWORD :'app_password';
 ALTER DATABASE sweety OWNER TO sweety_owner;
 SET ROLE sweety_owner;
 \i /opt/sweety/001_initial.sql
+\i /opt/sweety/002_daily_reminders.sql
+\i /opt/sweety/003_doctor.sql
+\i /opt/sweety/004_report_revisions.sql
 \i /opt/sweety/roles.sql
 RESET ROLE;
 SQL

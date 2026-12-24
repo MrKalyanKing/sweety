@@ -14,3 +14,5 @@
 .segmented .segment-indicator{position:absolute;left:0;top:4px;bottom:4px;border-radius:100px;pointer-events:none;background:rgba(255,255,255,.75);box-shadow:inset 0 1px 1px #fff,0 2px 8px #244d3620;will-change:transform}
 .segmented button{position:relative;z-index:1}
 .segmented button.active{background:transparent;box-shadow:none;color:#20614d}
+
+@media(max-width:660px){.side-nav:has(>a:only-of-type){grid-template-columns:1fr}}

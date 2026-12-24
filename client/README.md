@@ -10,3 +10,6 @@ Report dates are calendar dates; labels use UTC parsing to avoid accidental day 
 
 ### Reading form component tests
 The optional Kenpath React Testing Library bonus is covered by `ReadingEditor.test.tsx`, which renders the real reading form in jsdom and uses `user-event` to enter values, choose a time slot, submit, edit and cancel. Only the HTTP service boundary is mocked. Cases cover blank, below/above range and decimal values, duplicate slots, valid create, prefilled update, API failure/retry and disabled controls while a request is pending. Frontend schema/date/spring tests remain unit tests. The component tests are not a substitute for the backend's database/HTTP checks or visual browser testing.
+
+### Monthly line chart (optional bonus)
+A Recharts chart uses the real monthly trend endpoint. The selected calendar month is shown for the Daily and Month-to-date reports; the previous calendar month is shown for the Monthly report. Actual measured values are sorted by date and the four known time slots; the x coordinates separate the slots within each day but do not represent estimated clock times. Missing days have no fabricated values. An expandable HTML table supplies accessible exact readings in addition to the interactive chart. Custom date-range reporting is unchanged.

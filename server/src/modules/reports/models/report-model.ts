@@ -1,6 +1,7 @@
 import type { Database } from '../../../database/db.js';
 import { reportRanges } from '../../../shared/utils/dates.js';
 import { slotOrder } from '../../readings/models/reading-model.js';
+import type { Reading } from '../../readings/entities/reading.js';
 import type { Report } from '../entities/report.js';
 const stats="json_build_object('highest',max(value),'lowest',min(value),'average',round(avg(value),1),'count',count(*)::int)";
 export async function getReport(db:Database,userId:string,date:string){
@@ -23,4 +24,17 @@ export async function getRangeReport(db:Database,userId:string,startDate:string,
  WHERE user_id=$1 AND reading_date BETWEEN $2::date AND $3::date
  `,[userId,startDate,endDate]);
  return {startDate,endDate,stats:result.rows[0]!.stats};
+}
+
+export async function getMonthTrend(db:Database,userId:string,date:string){
+ const startDate=date.slice(0,7)+'-01';
+ const end=new Date(startDate+'T00:00:00Z');
+ end.setUTCMonth(end.getUTCMonth()+1,0);
+ const endDate=end.toISOString().slice(0,10);
+ const result=await db.query<Reading>(`
+ SELECT id,to_char(reading_date,'YYYY-MM-DD') AS date,slot,value FROM readings
+ WHERE user_id=$1 AND reading_date BETWEEN $2::date AND $3::date
+ ORDER BY reading_date, ${slotOrder}, id
+ `,[userId,startDate,endDate]);
+ return {startDate,endDate,readings:result.rows};
 }

@@ -14,11 +14,27 @@ services:
       - sweety_db:/var/lib/postgresql/data
       - ./infra/init-db.sh:/docker-entrypoint-initdb.d/01-init-db.sh:ro
       - ./server/src/database/migrations/001_initial.sql:/opt/sweety/001_initial.sql:ro
+      - ./server/src/database/migrations/002_daily_reminders.sql:/opt/sweety/002_daily_reminders.sql:ro
+      - ./server/src/database/migrations/003_doctor.sql:/opt/sweety/003_doctor.sql:ro
+      - ./server/src/database/migrations/004_report_revisions.sql:/opt/sweety/004_report_revisions.sql:ro
       - ./server/src/database/migrations/roles.example.sql:/opt/sweety/roles.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d sweety"]
       interval: 5s
       timeout: 3s
       retries: 10
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - sweety_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 volumes:
+  sweety_redis:
   sweety_db:

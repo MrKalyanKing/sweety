@@ -35,8 +35,19 @@ try{
  console.log('PASS browser validation, create and edit');
  await page.getByRole('link',{name:'Reports'}).click();await page.getByRole('heading',{name:'Reports'}).waitFor();await page.getByRole('heading',{name:'Daily readings'}).waitFor();
  await page.screenshot({path:path+'/03-reports.png',fullPage:true});
- await page.getByRole('button',{name:'Month to date'}).click();await page.getByRole('button',{name:'Previous month'}).click();await page.getByText('141',{exact:false}).first().waitFor();
- console.log('PASS browser daily, month-to-date and prior month reports');
+ await page.getByRole('button',{name:'Month to date'}).click();await page.getByRole('button',{name:'Previous month'}).click();await page.getByText('141',{exact:true}).first().waitFor();
+ await page.getByRole('heading',{name:'Previous month glucose trend'}).waitFor();
+ await page.getByText(/recorded measurements only/).waitFor();
+ await page.locator('.trend-plot svg.recharts-surface').waitFor();
+ assert.ok(await page.locator('.trend-plot .recharts-line-curve').count());
+ await page.screenshot({path:path+'/08-monthly-chart.png',fullPage:true});
+ await page.setViewportSize({width:768,height:1024});await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);
+ await page.screenshot({path:path+'/09-tablet-chart.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);
+ await page.screenshot({path:path+'/10-mobile-chart.png',fullPage:true});
+ for(const width of [320,375,1024]){await page.setViewportSize({width,height:844});await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);}
+ await page.setViewportSize({width:1440,height:900});
+ console.log('PASS browser daily, month-to-date, prior month reports and monthly line chart at desktop/tablet/mobile widths');
  await page.getByRole('button',{name:'Custom range'}).click();
  await page.getByRole('heading',{name:'Select a date range'}).waitFor();
  const start=page.getByRole('button',{name:/Start date:.*Open calendar/});
@@ -49,6 +60,9 @@ try{
  await page.setViewportSize({width:1440,height:900});
  console.log('PASS custom calendar date range and report totals, mobile layout');
  await page.getByRole('link',{name:'Journal'}).click();await page.getByRole('button',{name:'Delete After dinner',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Delete',exact:true}).click();await page.getByRole('button',{name:'Add After dinner',exact:true}).waitFor();console.log('PASS browser delete');
+ const historyBefore=page.getByRole('region',{name:'Reading history'});
+ await historyBefore.locator('tbody tr').first().waitFor();
+ const baseCount=await historyBefore.locator('tbody tr').count();
  await page.getByRole('button',{name:'Previous day',exact:true}).click();
  for(const [slot,value] of [['Morning (fasting)','105'],['After breakfast','125']]){
    await page.getByRole('button',{name:'Add '+slot,exact:true}).click();
@@ -58,14 +72,14 @@ try{
  }
  const history=page.getByRole('region',{name:'Reading history'});
  await history.getByLabel('Rows per page').selectOption('5');
- await history.getByText('1–5 of 6 readings').waitFor();
+ await history.getByText(`1–5 of ${baseCount+2} readings`).waitFor();
  const firstPageDates=await history.locator('tbody tr').count();assert.equal(firstPageDates,5);
  await history.getByRole('button',{name:'Next history page'}).click();
- await history.getByText('6–6 of 6 readings').waitFor();
- assert.equal(await history.locator('tbody tr').count(),1);
- assert.ok(await history.getByRole('button',{name:'Next history page'}).isDisabled());
+ await history.getByText(`6–${Math.min(10,baseCount+2)} of ${baseCount+2} readings`).waitFor();
+ assert.equal(await history.locator('tbody tr').count(),Math.min(5,baseCount-3));
+ assert.equal(await history.getByRole('button',{name:'Next history page'}).isDisabled(),baseCount+2<=10);
  await history.getByRole('button',{name:'Previous history page'}).click();
- await history.getByText('1–5 of 6 readings').waitFor();
+ await history.getByText(`1–5 of ${baseCount+2} readings`).waitFor();
  await page.screenshot({path:path+'/06-history.png',fullPage:true});
  console.log('PASS real paginated history, page size and forward/backward navigation');
  await page.reload({waitUntil:'networkidle'});await page.getByRole('heading',{name:'Glucose readings'}).waitFor();console.log('PASS session refresh after reload');

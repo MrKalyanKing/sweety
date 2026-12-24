@@ -1,0 +1,14 @@
+Sweety reminder verification (23 December 2026)
+Redis server v=7.2.8 sha=00000000:0 malloc=libc bits=64 build=82d9a2d8e4a9ef64
+Command: REMINDER_TEST_REDIS_URL=redis://127.0.0.1:16379/2 node --import tsx --test tests/reminders.test.ts
+✔ reminder schedule derives the correct local date near UTC midnight (16.102559ms)
+✔ daily reminder SQL logs incomplete patients once per date and skips doctors (1455.063206ms)
+✔ real BullMQ scheduler, worker, retry and idempotency against isolated Redis queue (829.882676ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2865.496084

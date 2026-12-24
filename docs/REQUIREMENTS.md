@@ -62,6 +62,9 @@ Base path `/api`; local development uses Vite's `/api` proxy. All protected endp
 | DELETE /readings/:id | Delete own reading |
 | GET /reports?date=YYYY-MM-DD | Daily, month-to-date, previous month summaries |
 | GET /reports/range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD | Additional custom-range summary with inclusive dates |
+| GET /reports/trend?date=YYYY-MM-DD | Actual chronological readings for selected calendar month |
+| GET /doctor/patients | Doctor-only assigned patients list |
+| GET /doctor/patients/:patientId/reports?date=YYYY-MM-DD | Read-only assigned-patient report |
 
 ### Custom report period (additional user-requested feature)
 
@@ -77,13 +80,20 @@ The dedicated Reading History section keeps the existing four-slot daily journal
 
 A duplicate create race is not fixed by doing a prior SELECT alone: two requests can both see no record. The unique database index necessarily serializes that conflict. Return a stable conflict error and refresh the UI. Extra row locks are unnecessary for ordinary single-statement reading CRUD. For concurrent refresh-token rotation, use an atomic conditional UPDATE on the refresh-session hash. PostgreSQL takes the row lock while writing; exactly one overlapping rotation using the old hash succeeds. Register likewise creates the user and session in one atomic data-modifying SQL statement. Multi-statement workflows should use explicit transactions where necessary. A scoped idempotency key can be considered for retry-safe creates but should not introduce complexity when the unique constraint plus clear conflict handling is enough. Explain trade-offs honestly rather than claiming exactly-once semantics.
 
+### Optional bonuses
+
+- **Monthly trend:** React Recharts line connects actual readings in date and slot order, with a tooltip and expandable data table; no interpolated measurements are stored or used in report statistics. Monthly trend endpoint selects only authenticated patient rows for the selected complete calendar month.
+- **Redis:** optional server-side cache, patient and report scope in hashed keys plus a durable PostgreSQL revision. The revision trigger increments transactionally after INSERT/UPDATE/DELETE, so a new request uses a new key even if a Redis invalidation command was never dispatched. Old keys are inaccessible to new lookups and TTL-expire (60 seconds by default). It also covers direct DB writes; on failure, query PostgreSQL. The doctor report bypasses cache and checks assignment live. No-store prevents browser caching. Demo local Redis is not a production clinical cache.
+- **BullMQ:** daily repeatable worker, configurable timezone/hour/minute (defaults 23:45 Asia/Kolkata). SQL identifies patients with 0–3 measurements and creates persistent logs with a unique patient/date key. No duplicate rows on retry or overlap, excludes doctors, no external notifications or values in console output. Real Redis/BullMQ and actual PostgreSQL tested. 
+- **Doctor:** owner-managed assignments use compound foreign keys with enforced role discriminators and SELECT-only assignment grants for the app. Existing patient CRUD remains patient-only. Separate portal reads only assigned reports.
+
 ## 3. Security decisions
 
 - Never trust frontend-submitted user/role/ownership data. Recheck every protected operation, validate fields server-side, enforce constraints in SQL. This is a practical zero-trust approach, not a claim of certified enterprise Zero Trust architecture.
 - Passwords hashed with bcrypt. Short-lived JWT access token, rotating JWT refresh tokens, revocation and restricted cookie settings; keep access in memory and do not store raw tokens or password in the database or logs. Retry failed auth refresh at most once and coordinate concurrent requests, avoiding refresh loops.
 - Explicit same-origin behavior or a narrowly allowed development origin, CSRF protections for cookie-authenticated mutations, security headers, rate limits and safe errors. HTTPS is required in a real deployment; local demo omits Secure cookie only as an explicit development configuration.
 - No third-party analytics or live patient data. Never log passwords, bearer/refresh tokens, sensitive glucose data, or secrets. Only dummy seed data. Real-world deployment needs clinical privacy/security review, stronger operational controls, retention policies and compliance evaluation.
-- Role checks enforce patient authorization. Optional doctor feature can be added with explicit patient assignments and server checks, but this feature is not necessary for the base brief. Do not introduce unrelated admin/entrepreneur/coach personas from other projects.
+- Role checks enforce patient and doctor authorization. Doctor provisioning and assignment writes are owner-only. The doctor report query checks the active assignment and both roles within the same statement as aggregation; the doctor can never edit readings or call patient-only routes. See [doctor provisioning](DOCTOR.md).
 
 ## 4. Design and accessibility
 

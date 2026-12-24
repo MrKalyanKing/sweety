@@ -15,6 +15,6 @@ export function authRoutes(db:Database,config:Config){
  router.post('/login',originGuard(config),limit,validate(loginSchema),c.login);
  router.post('/refresh',originGuard(config),limit,c.refresh);
  router.post('/logout',originGuard(config),c.logout);
- router.get('/me',authenticate(config),c.me);
+ router.get('/me',authenticate(config,'any'),c.me);
  return router;
 }

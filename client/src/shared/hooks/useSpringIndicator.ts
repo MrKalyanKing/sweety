@@ -31,17 +31,20 @@ export function useSpringIndicator(active:string){
    if(resting(position.current,target.current.position)&&resting(width.current,target.current.width)){position.current={position:target.current.position,velocity:0};width.current={position:target.current.width,velocity:0};render();frame.current=null;return;}
    render();frame.current=requestAnimationFrame(tick);
   };
-  const update=()=>{
+  const update=(snap=false)=>{
    const selected=wrapper.querySelector<HTMLButtonElement>('[aria-pressed="true"]');if(!selected)return;
    target.current={position:selected.offsetLeft,width:selected.offsetWidth};
-   if(!position.current||!width.current||reduced.matches){
+   if(!position.current||!width.current||reduced.matches||snap){
     stop();position.current={position:target.current.position,velocity:0};width.current={position:target.current.width,velocity:0};render();return;
    }
    if(frame.current===null){lastTime.current=0;frame.current=requestAnimationFrame(tick);}
   };
   update();
-  const observer=new ResizeObserver(update);observer.observe(wrapper);reduced.addEventListener('change',update);
-  return()=>{stop();observer.disconnect();reduced.removeEventListener('change',update);};
+  let size=[wrapper.offsetWidth,wrapper.offsetHeight];
+  const onResize=()=>{const next=[wrapper.offsetWidth,wrapper.offsetHeight];if(next[0]!==size[0]||next[1]!==size[1]){size=next;update(true);}};
+  const onMotionChange=()=>update(true);
+  const observer=new ResizeObserver(onResize);observer.observe(wrapper);reduced.addEventListener('change',onMotionChange);
+  return()=>{stop();observer.disconnect();reduced.removeEventListener('change',onMotionChange);};
  },[active]);
  return {container,indicator};
 }

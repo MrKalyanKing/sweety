@@ -45,6 +45,12 @@ await check('paginated reading history and patient isolation',async()=>{
  assert.deepEqual(empty.body.pagination,{page:1,limit:3,total:0,totalPages:0});assert.deepEqual(empty.body.readings,[]);
  assert.equal((await request('/readings?page=0&limit=1000',{token:t})).status,400);
 });
+await check('monthly trend uses real chronological readings and patient isolation',async()=>{
+ const x=await request('/reports/trend?date=2026-10-15',{token:t});assert.equal(x.status,200);
+ assert.equal(x.body.startDate,'2026-10-01');assert.equal(x.body.endDate,'2026-10-31');
+ assert.deepEqual(x.body.readings.map(r=>[r.date,r.slot,r.value]),[['2026-10-01','morning',70],[date,'morning',80],[date,'after_breakfast',95],[date,'after_lunch',125],[date,'after_dinner',140],['2026-10-16','morning',600]]);
+ const y=await request('/reports/trend?date=2026-10-15',{token:u});assert.deepEqual(y.body.readings,[]);
+});
 await check('custom report date range and isolation',async()=>{
  const route='/reports/range?startDate=2026-09-30&endDate=2026-10-15';
  const r=await request(route,{token:t});assert.equal(r.status,200);

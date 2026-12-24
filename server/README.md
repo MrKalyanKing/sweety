@@ -15,8 +15,7 @@ request input. PostgreSQL is the source of truth.
    and independently generated JWT secrets (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` twice).
    Set COOKIE_SECURE=true in HTTPS production. Run as the app user, not as the owner.
 4. `npm run migrate` as the migration owner, then apply the grants from
-   `roles.example.sql` in that database. This schema migration is rerunnable
-   on a clean schema. Future deployments should use versioned migrations.
+   `roles.example.sql` in that database. The runner applies all numbered SQL migrations in order; rerun the role grants for existing databases after adding new tables.
 5. Optional fictional data: `npm run seed`. Demo email `demo@example.test`,
    password `demo-only-12345` unless DEMO_PASSWORD is overridden. The seed is
    idempotent and blocked in production. Never seed real health data.
@@ -112,3 +111,54 @@ locks, role grants or production HTTPS. If a local PostgreSQL server is
 available, validate those independently before calling the app production-ready.
 
 Additional project verification: the root `scripts/live-smoke.mjs` was run successfully against a disposable networked PostgreSQL 17.12 with actual pooled connections and the limited application role. See `../docs/VERIFICATION.md` for details and limitations.
+
+## Optional daily reminder queue (free BullMQ + self-hosted Redis)
+
+After applying schema migrations and role grants, start PostgreSQL and Redis,
+then run `npm run worker` in a separate terminal. For a built backend use
+`npm run build && npm run worker:start`. The worker is separate from the
+HTTP server, so REST APIs work even when the job processor is stopped.
+No hosted service, subscription or externally delivered notification is needed.
+
+| Setting | Default |
+|---|---|
+| REDIS_URL | redis://127.0.0.1:6379 |
+| REMINDER_TIME_ZONE | APP_TIME_ZONE (default Asia/Kolkata) |
+| REMINDER_HOUR | 23 (0–23) |
+| REMINDER_MINUTE | 45 (0–59) |
+
+BullMQ upserts a single scheduler named `daily-reminder` for the configured
+daily wall-clock time. The scheduled date is evaluated in the configured IANA
+timezone, using the original job scheduling timestamp rather than the retry
+execution time. The processor inserts a database log for every patient whose
+selected day's reading count is below four, including patients with zero
+readings; doctor accounts are excluded. A (user_id, reminder_date) primary key
+and ON CONFLICT DO NOTHING make retries and duplicate workers safe. A log
+contains date and number of recorded readings only; console/queue completion
+metadata contain just date and number of new logs, never patient IDs, names,
+email addresses, tokens or glucose readings. Logs do not send emails, texts
+or push notifications.
+
+Failed jobs retry up to three attempts with exponential backoff. Successful
+and failed BullMQ metadata have bounded retention; PostgreSQL reminder logs
+remain until explicitly cleaned up. Worker shutdown drains current work
+before disconnecting. BullMQ repeat scheduling does not promise a separate
+job for every missed calendar day when the worker/Redis is down for days.
+For production persistence, configure durable Redis, no eviction of queue
+keys, authentication/access controls, backups and appropriate data retention.
+
+To verify the model and time-zone logic, run `npm test`. For an actual BullMQ
+scheduler/worker integration test against a local isolated Redis database, run:
+
+```sh
+REMINDER_TEST_REDIS_URL=redis://127.0.0.1:6379/2 npm test
+```
+
+PowerShell:
+`$env:REMINDER_TEST_REDIS_URL='redis://127.0.0.1:6379/2'; npm test`
+
+The integration suite creates a uniquely named temporary queue, verifies
+scheduler upsert, actual Worker processing, retry and idempotency, then removes
+only that queue. It uses disposable embedded PostgreSQL for test tables,
+not production patient data. The real Redis test skips if that environment
+variable is absent. Use a dedicated local test Redis only.
