@@ -1,21 +1,23 @@
-# Verification record — 22 December 2026
+# Verification record — 22–23 December 2026
 
 ## Tested results
 
 | Area | Actual verification | Result |
 |---|---|---|
 | Backend | `npm run build` (TypeScript) | Passed |
-| Backend | `npm test` — 8 HTTP integration tests with PGlite (embedded PostgreSQL engine) | 8/8 passed |
+| Backend | `npm test` — 10 HTTP integration tests with PGlite (embedded PostgreSQL engine) | 10/10 passed |
 | Frontend | `npm run build` (TypeScript + Vite production bundle) | Passed |
-| Frontend | `npm test` — validation, calendar math, damped-spring integration | 10/10 passed |
+| Frontend | `npm test` — validation, calendar math, keyboard date navigation and damped-spring integration | 15/15 passed |
 | Real PostgreSQL | Disposable local PostgreSQL 17.12 via temporary embedded server binary; actual `pg` network pool, migrations, grants and seed | Passed |
 | Real PostgreSQL permissions | Runtime user attempted CREATE TABLE and was denied (SQLSTATE 42501) | Passed |
 | Real HTTP API | Concurrent duplicate creates returned 201 + 409; one record persisted | Passed |
 | Real HTTP API | Isolation: independent patient cannot see, edit or delete another's record | Passed |
 | Real HTTP API | Daily, month-to-date, prior-month aggregates and range boundaries | Passed |
 | Real HTTP API | Out-of-range/fractional/future-date validation | Passed |
+| Real HTTP API | Paginated history with total count, ordered non-overlapping pages, invalid bounds and patient isolation | Passed |
 | Real HTTP API | Concurrent refresh rotation produced one success and one rejection; subsequent logout/reuse rejected | Passed |
 | Browser | Real localhost Vite + Express + PostgreSQL: seeded login and journal, validation, create/edit/delete, three reports, refresh on reload, sign-out, protected route | Passed |
+| Browser | Custom calendar keyboard navigation, future-month block, focus return and nested dialog Esc; history page-size and forward/back controls | Passed |
 | Browser | 390×844 viewport: reports without horizontal overflow; no uncaught JS page exceptions in tested flow | Passed |
 
 The live HTTP test is `scripts/live-smoke.mjs`. The browser smoke test is `scripts/browser-smoke.mjs`, using Playwright for the local test application (not external sites). Existing test run used an isolated PostgreSQL server and headless Chromium packaged for the cloud environment. No employer system, public hosting, or real medical data was involved.
@@ -39,6 +41,10 @@ Alternatively set `PLAYWRIGHT_CHROMIUM_PATH` to a locally installed compatible C
 - `02-journal.png`: date selector and the four reading slots.
 - `03-reports.png`: report statistics based on real API results after CRUD.
 - `04-mobile-reports.png`: responsive report view with synthetic readings.
+- `05-calendar.png`: the new custom, theme-aware calendar.
+- `06-history.png`: paginated reading history, six synthetic records and five per page.
+
+The new palette proposal remains pending approval; screenshots retain the existing colours.
 
 ## Intentional trade-offs and remaining checks
 
@@ -46,7 +52,7 @@ Alternatively set `PLAYWRIGHT_CHROMIUM_PATH` to a locally installed compatible C
 - Idempotency-Key persistence was not added: the four-slot constraint and 409 conflict handling already prevent duplicate data effects. A future system promising identical response replay would add scoped request keys and expiry.
 - The refresh JWT is rotated atomically; access JWTs remain valid until their short expiry after logout. Concurrent refreshes across browser tabs may cause a stale refresh rejection; the frontend coordinates concurrent refresh requests within one tab. Production could add cross-tab coordination or a session-revocation strategy. The role system intentionally supports only patients because doctor access is a bonus, not a requirement.
 - Do not expose the demo database publicly. Optional Docker Compose configuration was prepared, syntax shell-checked, and equivalent SQL was exercised against real PostgreSQL; Docker itself was not installed in the test environment. Verify Compose on your machine. Multi-replica rate limiting, full load testing, native Postgres production deployment, HTTPS/cookie behavior in a deployed environment, and clinical security/privacy compliance remain out of scope.
-- The initial mandatory scope is complete and tested. Optional bonuses such as Redis, BullMQ, doctor role, pagination and charts were not added merely to increase complexity. The project should be reviewed by Kalyan independently before publication and submission; do not represent AI-assisted work as solely independently authored.
+- The initial mandatory scope is complete and tested. The second revision adds the requested history pagination bonus and a reusable custom calendar. Remaining optional bonuses such as Redis, BullMQ, doctor role and charts have not been added. The project should be reviewed by Kalyan independently before publication and submission; do not represent AI-assisted work as solely independently authored.
 
 ## Submission status
 

@@ -40,11 +40,20 @@ by re-authenticating; a browser sharing its cookie across several tabs can race.
 | POST | /api/auth/refresh | refresh cookie | 200 rotated session + access |
 | POST | /api/auth/logout | refresh cookie | 204 |
 | GET | /api/auth/me | bearer | {user} |
-| GET | /api/readings?date=YYYY-MM-DD | bearer | {readings:[...]} |
+| GET | /api/readings?date=YYYY-MM-DD | bearer | {readings:[...]} (unpaginated daily view) |
+| GET | /api/readings?page=1&limit=20 | bearer | {readings:[...],pagination:{page,limit,total,totalPages}} |
 | POST | /api/readings | date,slot,value | 201 reading |
 | PATCH | /api/readings/:id | at least one of date,slot,value | reading |
 | DELETE | /api/readings/:id | bearer | 204 |
 | GET | /api/reports?date=YYYY-MM-DD | bearer | daily,monthToDate,monthly |
+
+History uses server-side LIMIT/OFFSET, default page 1 and limit 20; maximum
+page 100000 and limit 100. Optional date with pagination is supported.
+Results are ordered newest date first and chronological time slot within each
+day (ID final tie-break). Empty or beyond-end pages return an empty array with
+patient-specific totals; an empty dataset has zero totalPages. Total and page
+share one SQL statement/snapshot. Separate requests may shift if entries are
+added or removed; there is no cross-request snapshot promise.
 
 Reading: `{id,date,slot,value}`; allowed slots are `morning`,
 `after_breakfast`, `after_lunch`, `after_dinner`. No client-supplied user ID.
@@ -90,11 +99,11 @@ email/slot 409, rate limiting 429.
 
 ## Tests
 
-`npm test` executes eight HTTP tests through the Express entry point and real
+`npm test` executes ten HTTP tests through the Express entry point and real
 PostgreSQL SQL using an isolated in-memory PGlite (Postgres WASM) engine.
 The suite covers auth, hash storage, JWT expiration/rotation, origin rejection,
 patient isolation, input validation, slot duplicates, reading CRUD,
-and report math/date boundaries. This verifies SQL semantics and concurrent
+report math/date boundaries, pagination boundaries, strict query validation and history isolation. This verifies SQL semantics and concurrent
 HTTP requests on the embedded engine. It does not exercise a remote networked
 PostgreSQL instance, actual pool contention, simultaneous multi-connection row
 locks, role grants or production HTTPS. If a local PostgreSQL server is

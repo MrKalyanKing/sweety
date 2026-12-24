@@ -56,10 +56,15 @@ Base path `/api`; local development uses Vite's `/api` proxy. All protected endp
 | POST /auth/logout | Revoke session; clear cookie; no content |
 | GET /auth/me | Get authenticated user |
 | GET /readings?date=YYYY-MM-DD | List only that patient's date readings |
+| GET /readings?page=1&limit=20 | Patient-scoped reading history with pagination metadata |
 | POST /readings | Create `{date, slot, value}` |
 | PATCH /readings/:id | Edit own reading |
 | DELETE /readings/:id | Delete own reading |
 | GET /reports?date=YYYY-MM-DD | Daily, month-to-date, previous month summaries |
+
+### History pagination (bonus)
+
+The dedicated Reading History section keeps the existing four-slot daily journal intact and uses the service endpoint rather than slicing an entire downloaded dataset. Requests use validated positive integer page/limit values (defaults 1/20; maximum limit 100 and page 100000). PostgreSQL selects the authenticated patient's records with stable newest-date/chronological-slot order using parameterized LIMIT/OFFSET and returns `{readings,pagination:{page,limit,total,totalPages}}` from a single statement. The date-only endpoint retains its original shape. The frontend aborts superseded requests, shows loading, error and empty states, offers page-size selection and refreshes history after creates, edits or deletes. If deletion makes a page invalid, it returns to the last available page. Selecting a date in history opens that date in the journal. Offset pagination is adequate for the assignment; very large or rapidly changing datasets could use keyset pagination.
 
 ### PostgreSQL design and concurrency
 
@@ -77,7 +82,7 @@ A duplicate create race is not fixed by doing a prior SELECT alone: two requests
 
 ## 4. Design and accessibility
 
-Use a purposeful, Apple-inspired visual hierarchy rather than filling every surface with translucent effects. Aim about 50% transparency on interactive glass, with high readable contrast and stable content surfaces. The provided [Liquid Rust showcase](https://al1h3n.github.io/liquid-rust-showcase/www/) and its [renderer](https://github.com/al1h3n/liquid-rust) demonstrate real optical refraction, per-channel dispersion, spring simulation, cached blur, idle render stopping and WebGPU/WASM. Apple's [materials guidance](https://developer.apple.com/design/human-interface-guidelines/materials) separates floating navigation/controls from content. Any incorporated source must keep MIT/Apache-2.0 notices. An accessible CSS fallback is appropriate when the renderer cannot run; it must not be presented as Apple's native effect or a measured visual match. Use responsive layouts, focus outlines, legible form controls, reduced-motion preference, and skeleton loading through react-loading-skeleton. No invented claims of measured FPS without a benchmark.
+Use a purposeful, Apple-inspired visual hierarchy rather than filling every surface with translucent effects. Aim about 50% transparency on interactive glass, with high readable contrast and stable content surfaces. The provided [Liquid Rust showcase](https://al1h3n.github.io/liquid-rust-showcase/www/) and its [renderer](https://github.com/al1h3n/liquid-rust) demonstrate real optical refraction, per-channel dispersion, spring simulation, cached blur, idle render stopping and WebGPU/WASM. Apple's [materials guidance](https://developer.apple.com/design/human-interface-guidelines/materials) separates floating navigation/controls from content. Any incorporated source must keep MIT/Apache-2.0 notices. An accessible CSS fallback is appropriate when the renderer cannot run; it must not be presented as Apple's native effect or a measured visual match. Use responsive layouts, focus outlines, legible form controls, reduced-motion preference, and skeleton loading through react-loading-skeleton. Use a reusable custom, theme-aware calendar in place of browser-native date controls; future dates are disabled and keyboard interaction is supported. No invented claims of measured FPS without a benchmark.
 
 ## 5. Testing and walkthrough checklist
 

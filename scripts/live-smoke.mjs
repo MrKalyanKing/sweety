@@ -33,6 +33,18 @@ await check('valid data and report period boundaries',async()=>{
  }
  const r=await request(`/reports?date=${date}`,{token:t});assert.equal(r.status,200);assert.deepEqual([r.body.daily.highest,r.body.daily.lowest,r.body.daily.average,r.body.daily.count],[140,80,110,4]);assert.deepEqual([r.body.monthToDate.highest,r.body.monthToDate.lowest,r.body.monthToDate.average,r.body.monthToDate.count],[140,70,102,5]);assert.deepEqual([r.body.monthly.highest,r.body.monthly.lowest,r.body.monthly.average,r.body.monthly.count],[110,90,100,2]);assert.equal(r.body.daily.readings.length,4);
 });
+await check('paginated reading history and patient isolation',async()=>{
+ const first=await request('/readings?page=1&limit=3',{token:t});
+ const second=await request('/readings?page=2&limit=3',{token:t});
+ assert.equal(first.status,200);assert.equal(second.status,200);
+ assert.deepEqual(first.body.pagination,{page:1,limit:3,total:8,totalPages:3});
+ assert.equal(first.body.readings.length,3);assert.equal(second.body.readings.length,3);
+ assert.equal(new Set([...first.body.readings,...second.body.readings].map(r=>r.id)).size,6);
+ assert.equal(first.body.readings[0].date,'2026-10-16');
+ const empty=await request('/readings?page=1&limit=3',{token:u});
+ assert.deepEqual(empty.body.pagination,{page:1,limit:3,total:0,totalPages:0});assert.deepEqual(empty.body.readings,[]);
+ assert.equal((await request('/readings?page=0&limit=1000',{token:t})).status,400);
+});
 await check('validation boundaries',async()=>{for(const v of [39,601,4.5])assert.equal((await request('/readings',{method:'POST',data:{date:'2026-10-12',slot:'morning',value:v},token:t})).status,400);assert.equal((await request('/readings',{method:'POST',data:{date:'2099-10-01',slot:'morning',value:110},token:t})).status,400);});
 await check('atomic refresh rotation under overlap',async()=>{const rs=await Promise.all([request('/auth/refresh',{method:'POST',cookie:a.cookie}),request('/auth/refresh',{method:'POST',cookie:a.cookie})]);assert.deepEqual(rs.map(x=>x.status).sort(),[200,401]);const newCookie=rs.find(x=>x.status===200).cookie;assert.equal((await request('/auth/logout',{method:'POST',cookie:newCookie})).status,204);assert.equal((await request('/auth/refresh',{method:'POST',cookie:newCookie})).status,401);});
 console.log('All live HTTP checks passed.');

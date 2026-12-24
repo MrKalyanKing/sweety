@@ -8,6 +8,11 @@ Private assessment working project for the Kenpath Junior Full Stack Developer p
 
 The assessment is due 25 December 2026. No real patient data should be entered into this demonstration.
 
+## Features
+
+- Four-slot daily journal and the required daily, month-to-date and previous-month reports.
+- Custom theme-aware date picker, plus a paginated reading-history view with a database-backed count and page-size controls.
+
 ## Local setup
 
 See the individual client/server READMEs for exact commands and environment variables. Install Node.js/npm and PostgreSQL. Run the database migrations and seed before starting the backend, then the Vite client. Copy each `.env.example` to `.env` and replace demo credentials/secret placeholders with locally generated secrets. Never commit `.env` files. Backend defaults to port 3000 and Vite forwards `/api` to it.

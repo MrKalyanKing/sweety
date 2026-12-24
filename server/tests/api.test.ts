@@ -91,3 +91,50 @@ test('all four slots allowed and backend database constraint rejects a fifth dup
  assert.equal((await request(app).delete('/api/readings/'+readingId).set('Authorization',bearer(token))).status,204);
  assert.equal((await request(app).delete('/api/readings/'+readingId).set('Authorization',bearer(token))).status,404);
 });
+
+test('history pagination uses stable order, exact patient-only total and pages',async()=>{
+ const rows=[
+ {date:'2025-02-02',slot:'after_dinner',value:100},
+ {date:'2025-02-02',slot:'morning',value:110},
+ {date:'2025-02-02',slot:'after_breakfast',value:120},
+ {date:'2025-01-15',slot:'after_lunch',value:130},
+ {date:'2025-01-12',slot:'morning',value:140}
+ ];
+ for(const input of rows){
+ const added=await request(app).post('/api/readings').set('Authorization',bearer(tokenB)).send(input);
+ assert.equal(added.status,201,JSON.stringify(added.body));
+ }
+ const get=(query:Record<string,string|number>)=>request(app).get('/api/readings').set('Authorization',bearer(tokenB)).query(query);
+ const first=await get({page:1,limit:2});assert.equal(first.status,200,JSON.stringify(first.body));
+ assert.deepEqual(first.body.pagination,{page:1,limit:2,total:5,totalPages:3});
+ const brief=(r:{date:string;slot:string;value:number})=>[r.date,r.slot,r.value];
+ assert.deepEqual(first.body.readings.map(brief),[['2025-02-02','morning',110],['2025-02-02','after_breakfast',120]]);
+ const second=await get({page:2,limit:2});
+ assert.deepEqual(second.body.readings.map(brief),[['2025-02-02','after_dinner',100],['2025-01-15','after_lunch',130]]);
+ const third=await get({page:3,limit:2});assert.deepEqual(third.body.readings.map(brief),[['2025-01-12','morning',140]]);
+ const beyond=await get({page:4,limit:2});assert.deepEqual(beyond.body,{readings:[],pagination:{page:4,limit:2,total:5,totalPages:3}});
+ const defaults=await get({});assert.deepEqual(defaults.body.pagination,{page:1,limit:20,total:5,totalPages:1});
+ assert.equal(defaults.body.readings.length,5);
+ const justLimit=await get({limit:2});assert.deepEqual(justLimit.body.pagination,{page:1,limit:2,total:5,totalPages:3});
+ const justPage=await get({page:2});assert.deepEqual(justPage.body.pagination,{page:2,limit:20,total:5,totalPages:1});
+ const daily=await get({date:'2025-02-02'});assert.equal(daily.body.pagination,undefined);assert.equal(daily.body.readings.length,3);
+ const filtered=await get({date:'2025-02-02',page:2,limit:2});
+ assert.deepEqual(filtered.body.pagination,{page:2,limit:2,total:3,totalPages:2});
+ assert.deepEqual(filtered.body.readings.map(brief),[['2025-02-02','after_dinner',100]]);
+ const empty=await get({date:'2025-02-01',page:1,limit:20});
+ assert.deepEqual(empty.body,{readings:[],pagination:{page:1,limit:20,total:0,totalPages:0}});
+});
+test('pagination rejects malformed, unsafe and oversized parameters; remains authenticated',async()=>{
+ const email='pagination-empty@example.test';
+ const reg=await request(app).post('/api/auth/register').send({name:'C',email,password:'demo-pass-3'});
+ assert.equal(reg.status,201);
+ const t=reg.body.accessToken;
+ const empty=await request(app).get('/api/readings?page=1&limit=20').set('Authorization',bearer(t));
+ assert.deepEqual(empty.body,{readings:[],pagination:{page:1,limit:20,total:0,totalPages:0}});
+ for(const q of ['page=0','page=-1','page=1.5','page=1e2','page=100001','page=9999999999999999999999999999','page=abc','page=','page=1&page=2','limit=0','limit=101','limit=-1','limit=1.1','limit=1%3BDROP%20TABLE%20readings','limit=','date=invalid&page=1','unknown=1','userId=spoof']){
+ const r=await request(app).get('/api/readings?'+q).set('Authorization',bearer(t));
+ assert.equal(r.status,400,q);assert(r.body.message,q);
+ }
+ const unauthorized=await request(app).get('/api/readings?page=1&limit=20');
+ assert.equal(unauthorized.status,401);
+});
