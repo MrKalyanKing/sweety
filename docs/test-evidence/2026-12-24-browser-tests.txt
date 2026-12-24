@@ -1,0 +1,22 @@
+Test started (UTC): 2026-12-24T12:11:31.599Z
+Browser: Chromium headless; viewport emulation rather than physical devices.
+
+$ node scripts/browser-smoke.mjs
+PASS browser login and seeded journal
+PASS custom calendar, disabled future month and keyboard focus restoration
+PASS browser validation, create and edit
+PASS browser daily, month-to-date, prior month reports and monthly line chart at desktop/tablet/mobile widths
+PASS custom calendar date range and report totals, mobile layout
+PASS browser delete
+PASS real paginated history, page size and forward/backward navigation
+PASS session refresh after reload
+PASS mobile reports layout without horizontal overflow
+PASS sign out and protected route
+PASS no uncaught page exceptions
+
+Exit code: 0
+
+$ node scripts/doctor-browser-smoke.mjs
+PASS doctor browser: assigned-only view, three tabs, route protection, mobile, sign-out
+
+Exit code: 0

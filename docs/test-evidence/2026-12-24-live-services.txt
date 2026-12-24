@@ -1,0 +1,75 @@
+Test started (UTC): 2026-12-24T12:11:13.898Z
+Scope: disposable local networked PostgreSQL and Redis, synthetic accounts only. Credentials omitted.
+Actual PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit
+
+$ npm run migrate
+
+> sweety-server@0.1.0 migrate
+> node --import tsx src/database/migrate.ts
+
+All schema migrations complete; apply role grants separately.
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+Exit code: 0
+PASS limited application role grants applied.
+
+$ npm run seed
+
+> sweety-server@0.1.0 seed
+> node --import tsx src/database/seed.ts
+
+Seeded fictional demo data for demo@example.test
+Seeded fictional doctor and assigned demo patient.
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+Exit code: 0
+
+$ redis-server --version
+Redis server v=7.2.8 sha=00000000:0 malloc=libc bits=64 build=33e845690c4fba13
+
+Exit code: 0
+Redis PING: PONG
+Node v24.24.0; BullMQ 6.9.0; ioredis 6.2.0
+
+$ npm run build
+
+> sweety-server@0.1.0 build
+> tsc
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+Exit code: 0
+API stdout: Sweety API listening on port 3000
+HTTP health check: passed
+
+$ node scripts/live-smoke.mjs
+PASS real PostgreSQL registration
+PASS concurrent duplicate creation (two HTTP requests)
+PASS patient isolation on list, edit and delete
+PASS valid data and report period boundaries
+PASS paginated reading history and patient isolation
+PASS monthly trend uses real chronological readings and patient isolation
+PASS custom report date range and isolation
+PASS validation boundaries
+PASS atomic refresh rotation under overlap
+All live HTTP checks passed.
+
+Exit code: 0
+
+$ node scripts/redis-cache-smoke.mjs
+PASS real Redis cache entry, expiry, repeat hit, browser no-store
+PASS transactional cache invalidation after create, update and delete
+PASS patient-specific cache key, no cross-user reuse
+
+Exit code: 0
+
+$ node scripts/reminders-live-smoke.mjs
+PASS real Redis + BullMQ scheduler, worker and PostgreSQL reminder log: fewer than four only, doctors excluded, replay idempotent
+
+Exit code: 0
+Redis outage and recovery test: warm cache, stop Redis, change reading and report, restart Redis, re-read and confirm cache hit.
+Redis process stopped.
+PASS Redis stopped: PostgreSQL write succeeds, report HTTP 200, average 131 (not stale 101).
+Redis PING: PONG
+PASS Redis resumed: report remains 131 and second request increases Redis keyspace_hits.
+Live services tests completed (UTC): 2026-12-24T12:11:31.599Z

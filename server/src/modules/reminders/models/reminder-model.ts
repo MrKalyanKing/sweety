@@ -5,8 +5,9 @@ import type { Database } from '../../../database/db.js';
  * Concurrent workers rely on PostgreSQL's unique patient/date key, not on
  * check-then-insert timing in the Node process.
  */
-export async function recordMissingReadings(db:Database,day:string):Promise<number>{
- const result=await db.query<{logged:number}>(`
+export async function recordMissingReadings(db: Database, day: string): Promise<number> {
+  const result = await db.query<{ logged: number }>(
+    `
    WITH inserted AS (
     INSERT INTO daily_reminder_logs(user_id,reminder_date,reading_count)
       SELECT u.id,$1::date,count(r.id)::smallint
@@ -19,6 +20,8 @@ export async function recordMissingReadings(db:Database,day:string):Promise<numb
       RETURNING 1
    )
    SELECT count(*)::int AS logged FROM inserted
- `,[day]);
- return result.rows[0]!.logged;
+ `,
+    [day]
+  );
+  return result.rows[0]!.logged;
 }

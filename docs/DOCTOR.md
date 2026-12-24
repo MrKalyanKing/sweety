@@ -2,6 +2,8 @@
 
 A doctor's account is provisioned by the system/database owner, not by public registration. Public registration creates a patient and rejects unknown request fields, including a supplied role.
 
+See the [doctor workspace overview](doctor/README.md) for screenshots and source links.
+
 ## Demo
 
 Run the migrations and grants before seeding. Set the development `MIGRATION_DATABASE_URL` to the owner connection (not the application connection) in the server environment, then run `npm run seed`. The fictional demo doctor is:
@@ -15,7 +17,7 @@ Sign in through the normal login. Doctors are routed to **Assigned patients**. S
 
 ## System assignment (owner only)
 
-The database enforces role combinations via compound foreign keys: only doctor IDs can be placed into `doctor_id`, and only patient IDs into `patient_id`. The application has SELECT permission on the assignment table; seed/admin provisioning is performed using owner credentials. Do not expose an owner connection to the running API. An owner may assign existing provisioned accounts using a parameterized statement:
+The database enforces role combinations via compound foreign keys: only doctor IDs can be placed into `doctor_id`, and only patient IDs into `patient_id`. The application has SELECT permission on the assignment table; seed/admin provisioning is performed using owner credentials. Do not expose an owner connection to the running API. An owner may assign existing provisioned accounts using a parameterised statement:
 
 ```sql
 INSERT INTO doctor_patient_assignments (doctor_id, patient_id)
@@ -23,7 +25,7 @@ VALUES ($1, $2)
 ON CONFLICT DO NOTHING;
 ```
 
-Revoke an assignment with a parameterized owner statement:
+Revoke an assignment with a parameterised owner statement:
 
 ```sql
 DELETE FROM doctor_patient_assignments
@@ -32,12 +34,12 @@ WHERE doctor_id = $1 AND patient_id = $2;
 
 For a real project this belongs behind a properly authenticated administrator workflow and consent/audit policy. Do not manually change a user's role via public API; provision separate doctor accounts under system control. The demo does not require a doctor to edit patient records.
 
-## API and authorization
+## API and authorisation
 
 - `GET /api/doctor/patients`: assigned patient list (minimal identity fields).
 - `GET /api/doctor/patients/:patientId/reports?date=YYYY-MM-DD`: daily, month-to-date and previous-month summary, same response shape as patient reports.
 
-Both require a signed access JWT carrying the doctor role. Doctor account role is persisted and returned on login and refresh. Regular patient endpoints continue to require the patient role. The report query joins the active assignment and the current doctor/patient roles in the same database statement as the reading aggregation; revoked or missing assignments return 404 even if the same token is reused. The doctor report bypasses the patient's optional cache to prevent authorization omissions. Authentication expiry and refresh behavior are shared with the patient app. Access tokens are short-lived; if system administrators need immediate role revocation, add session/token invalidation infrastructure before production use.
+Both require a signed access JWT carrying the doctor role. Doctor account role is persisted and returned on login and refresh. Regular patient endpoints continue to require the patient role. The report query joins the active assignment and the current doctor/patient roles in the same database statement as the reading aggregation; revoked or missing assignments return 404 even if the same token is reused. The doctor report bypasses the patient's optional cache to prevent authorisation omissions. Authentication expiry and refresh behaviour are shared with the patient app. Access tokens are short-lived; if system administrators need immediate role revocation, add session/token invalidation infrastructure before production use.
 
 ## Tests
 

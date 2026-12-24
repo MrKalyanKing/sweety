@@ -1,8 +1,17 @@
-# Sweety test cases and results — 23 December 2026
+# Test cases and results
 
-Every test uses fictional users and measurements. Separate automated unit/component tests, PostgreSQL integration tests, queue integration tests and actual desktop/mobile browser tests were executed; a mocked service test is not counted as a live network test.
+## Scope
 
-## Backend automated tests (15/15 passed with Redis enabled)
+The tests use fictional patient and doctor accounts. The aim is to verify the day-to-day workflow, the boundaries around each patient's data, and the failure paths, not just the happy path.
+
+- Backend: requests to the Express API, login and token renewal, validation, database constraints, report calculations and doctor permissions.
+- Frontend: date utilities and schema checks, plus a real rendered reading form tested with React Testing Library. The component tests replace only the API service, not the form or its validation.
+- Integration: actual networked PostgreSQL, Redis cache and BullMQ queue/worker. Checks exercise real services rather than stubs.
+- Browser: local app with seeded data in Chromium at desktop, tablet and mobile viewport sizes.
+
+The initial integrated run was on 23 December 2026. The fresh verification record and command output for the final review are linked from [Verification](VERIFICATION.md). A passing test means its assertions completed; a skipped or unrun check is not counted as a pass.
+
+## Backend automated tests (15 cases)
 
 | ID | Scenario | Expected result | Result |
 |---|---|---|---|
@@ -24,7 +33,7 @@ Every test uses fictional users and measurements. Separate automated unit/compon
 
 The backend automated suite uses PGlite for SQL semantics; B15 also connects to real Redis 7.2.8. Live smoke below uses real networked PostgreSQL 17.12 with migration/application roles.
 
-## Frontend automated tests (26/26 passed)
+## Frontend automated tests (26 cases)
 
 | ID | Scenario | Expected result | Result |
 |---|---|---|---|
@@ -45,9 +54,9 @@ The backend automated suite uses PGlite for SQL semantics; B15 also connects to 
 | F25 | Cancel form | No mutation request | Pass |
 | F26 | Pending submission | Buttons disabled; second request prevented | Pass |
 
-RTL tests render actual React components in jsdom and use user-event; only the API service boundary is mocked. Native-dialog behaviour, chart geometry and CSS responsiveness are covered in real browser smoke checks.
+RTL tests render actual React components in jsdom and use user-event; only the API service boundary is mocked. Dialog focus, chart rendering and responsive layout are covered in separate browser checks.
 
-## Real services and browser checks
+## Integration and browser checks (23 December)
 
 | Area | Execution evidence | Result |
 |---|---|---|
@@ -64,6 +73,23 @@ RTL tests render actual React components in jsdom and use user-event; only the A
 | Doctor workspace | Login into assigned-patient portal; select shows assigned demo only; no editing action; three report tabs; patient route redirects back; responsive layout and logout | Pass |
 | Responsive browser | Representative 320, 375, 390, 768, 1024 and 1440 CSS-pixel widths exercised for charts and doctor portal; no horizontal overflow in the tested views | Pass |
 | Browser runtime | No uncaught page exceptions across patient and doctor smoke paths | Pass |
+
+## Final review on 24 December 2026
+
+Both builds passed, with 15 backend tests (including the Redis-enabled BullMQ case) and all 26 frontend tests passing. The queue case was not skipped. The full HTTP, Redis and BullMQ smoke tests were also rerun with live services. Both Chromium browser smoke scripts passed again; all 12 app screenshots were recaptured. The table below describes the additional failure-path checks in plain English.
+
+| ID | Scope and test | Expected | Actual |
+| --- | --- | --- | --- |
+| R01 | Cache hit: request the same report twice | First request fills Redis; second uses it and the key expires later | Pass. The Redis hit counter increased and TTL was positive. |
+| R02 | Cache invalidation: add, edit and remove the reading | Each operation changes the report rather than serving the old value | Pass. The revision advanced; average changed from 99 to 125 and the count returned to zero. |
+| R03 | Patient isolation: request a second patient's report | Separate key and no reuse of the first patient's figures | Pass. Second patient had no readings and a separate key. |
+| R04 | Redis failure and recovery: warm cache (101), stop Redis, edit to 131, request report, restart Redis | Database write and report work while Redis is stopped; cache recovers without stale report | Pass. HTTP 200 and average 131 during the outage; 131 after restart and a repeat request increased hits. |
+| Q01 | Register the daily schedule twice | One scheduler, 23:45 Asia/Kolkata | Pass. The actual scheduler metadata matched and the count stayed one. |
+| Q02 | Execute a reminder for patients with 0, 3 and 4 readings | Log only the first two; exclude doctors | Pass. The real worker wrote rows for 0 and 3 readings only, and none for doctors. |
+| Q03 | Repeat the same job | One reminder per patient per day | Pass. The replay reported zero new records. |
+| Q04 | Inject a first-attempt database error in the separate queue test | BullMQ retries the failed job; the retry succeeds without duplicate logs | Pass. The actual Redis queue and worker test completed successfully. |
+
+The current command output is in [Verification](VERIFICATION.md), including the [browser log](test-evidence/2026-12-24-browser-tests.txt). To repeat the Redis outage case, follow the [isolated setup steps](test-evidence/2026-12-24-redis-outage-reproduction.md). See the individual test logs there for evidence. The actual live database/queue checks use synthetic records and no external messages are sent.
 
 ## Reproduction commands
 
@@ -89,4 +115,4 @@ node scripts/browser-smoke.mjs
 node scripts/doctor-browser-smoke.mjs
 ```
 
-The Redis smoke script checks the optional API cache (ensure it uses the same Redis URL). Live scripts generate synthetic test records; they must not run against a shared or production instance. Use `PLAYWRIGHT_CHROMIUM_PATH` if pointing at an installed Chromium binary. Screenshots are under `docs/screenshots/`. No medical diagnoses, paid services, or notifications to real patients were used. Physical device testing, full production deployment and concurrent production-scale load tests remain outside the demonstrated scope.
+The Redis smoke script checks the optional API cache (ensure it uses the same Redis URL). Live scripts generate synthetic test records; they must not run against a shared or production instance. Use `PLAYWRIGHT_CHROMIUM_PATH` if pointing at an installed Chromium binary. Screenshots are under `docs/screenshots/`. No medical diagnoses, paid services, or notifications to real patients were used. These are browser viewport checks, not physical-device tests. Production deployment, long-running operational tests, performance under production load and clinical compliance are outside the tested scope.

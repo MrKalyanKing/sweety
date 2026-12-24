@@ -2,13 +2,13 @@
 
 **Kenpath Junior Full Stack Developer – JavaScript & AI assessment**  
 Submission deadline: Friday, 25 December 2026 (the email does not give a precise hour).  
-This is a private, AI-assisted working project for Kalyan's review. It must not be published or submitted until he reviews the code, validates its behavior, and approves the submission. Do not claim that AI-generated code was independently authored; be transparent about assistance if asked.
+This is an AI-assisted implementation of the brief. The purpose of these notes is to explain the technical choices and give enough context to review the source and tests.
 
 ## 1. What the employer actually asks for
 
 Sweety helps an authenticated patient record blood-glucose measurements in mg/dL and review daily and monthly summaries. It is a software demonstration, not a medical decision-making tool. Use fictional data only; no medical recommendations or claims of clinical accuracy.
 
-Required stack: Node.js + Express, PostgreSQL, React. TypeScript, Vite, modular structure and the security measures below are engineering choices for this implementation. Prioritize correctly functioning features, meaningful tests and straightforward setup over elaborate extras.
+Required stack: Node.js + Express, PostgreSQL, React. TypeScript, Vite, modular structure and the security measures below are engineering choices for this implementation. Prioritise correctly functioning features, meaningful tests and straightforward setup over elaborate extras.
 
 | Requirement | Acceptance criterion |
 |---|---|
@@ -31,8 +31,8 @@ The four valid slots are `morning` (fasting), `after_breakfast`, `after_lunch`, 
 
 ## 2. Project architecture
 
-- `client/`: React + Vite + TypeScript with separate authentication, readings and reports feature modules. Components, pages, hooks, services and schemas organized by feature; shared UI components and a global Axios instance. Direct file imports (no barrel `index.ts`). Lazy route chunks and Suspense/loading states. Only use memoization for a reason, not on every component.
-- `server/`: Node.js + Express + TypeScript, modular MVC. Domain modules for authentication, readings and reports; route/controller/service/persistence/validation responsibilities remain separated. Shared pool, middleware, validated config and errors outside feature modules.
+- `client/`: React + Vite + TypeScript with separate authentication, readings, reports and doctor feature modules. Components, pages, hooks, services and schemas organised by feature; shared UI components and a global Axios instance. Direct file imports (no barrel `index.ts`). Lazy route chunks and Suspense/loading states. Only use memoisation for a reason, not on every component.
+- `server/`: Node.js + Express + TypeScript, modular MVC. Domain modules for authentication, readings, reports, doctors and reminders; route/controller/service/persistence/validation responsibilities remain separated. Shared pool, middleware, validated config and errors outside feature modules.
 - `docs/`: requirements, walkthrough and evidence of testing. Separate migrations/seed script creates real PostgreSQL data. `.env.example` never contains real secrets.
 
 ### Request lifecycle
@@ -40,13 +40,13 @@ The four valid slots are `morning` (fasting), `after_breakfast`, `after_lunch`, 
 1. React form performs immediate, user-friendly validation; converts valid measurements to integers.
 2. Feature service invokes the globally configured Axios instance and attaches the in-memory access token. A cookie-based refresh flow handles expiry.
 3. Express verifies origin (for cookie-changing operations), request shape and authentication; middleware enforces access requirements. The handler derives identity from verified token claims.
-4. Controller invokes a service; service enforces ownership, business rules and semantic dates. Parameterized SQL limits all data access to the verified patient.
+4. Controller invokes a service; service enforces ownership, business rules and semantic dates. Parameterised SQL limits all data access to the verified patient.
 5. PostgreSQL performs the final constraints and transactional operations. SQL query parameters are not interpolated strings.
 6. Server returns JSON with stable fields or a clear error. React displays returned data; never hard-codes report values or hides failed API responses. After a successful mutation, fetch the selected date's real readings and stats or invalidate the relevant cached result.
 
 ### API contract
 
-Base path `/api`; local development uses Vite's `/api` proxy. All protected endpoints accept `Authorization: Bearer <accessToken>`. Refresh token resides in a restricted `HttpOnly` cookie, sent credentialed to the same-origin API. Error responses include `message`, with optional field errors.
+Base path `/api`; local development uses Vite's `/api` proxy. All protected endpoints accept `Authorisation: Bearer <accessToken>`. Refresh token resides in a restricted `HttpOnly` cookie, sent credentialed to the same-origin API. Error responses include `message`, with optional field errors.
 
 | Method and path | Purpose |
 |---|---|
@@ -72,13 +72,13 @@ The original assessment specifies three fixed periods; the fourth Custom range t
 
 ### History pagination (bonus)
 
-The dedicated Reading History section keeps the existing four-slot daily journal intact and uses the service endpoint rather than slicing an entire downloaded dataset. Requests use validated positive integer page/limit values (defaults 1/20; maximum limit 100 and page 100000). PostgreSQL selects the authenticated patient's records with stable newest-date/chronological-slot order using parameterized LIMIT/OFFSET and returns `{readings,pagination:{page,limit,total,totalPages}}` from a single statement. The date-only endpoint retains its original shape. The frontend aborts superseded requests, shows loading, error and empty states, offers page-size selection and refreshes history after creates, edits or deletes. If deletion makes a page invalid, it returns to the last available page. Selecting a date in history opens that date in the journal. Offset pagination is adequate for the assignment; very large or rapidly changing datasets could use keyset pagination.
+The dedicated Reading History section keeps the existing four-slot daily journal intact and uses the service endpoint rather than slicing an entire downloaded dataset. Requests use validated positive integer page/limit values (defaults 1/20; maximum limit 100 and page 100000). PostgreSQL selects the authenticated patient's records with stable newest-date/chronological-slot order using parameterised LIMIT/OFFSET and returns `{readings,pagination:{page,limit,total,totalPages}}` from a single statement. The date-only endpoint retains its original shape. The frontend aborts superseded requests, shows loading, error and empty states, offers page-size selection and refreshes history after creates, edits or deletes. If deletion makes a page invalid, it returns to the last available page. Selecting a date in history opens that date in the journal. Offset pagination is adequate for the assignment; very large or rapidly changing datasets could use keyset pagination.
 
 ### PostgreSQL design and concurrency
 
-`users`: normalized unique email, name, bcrypt password hash, role, creation time. `readings`: signed-in patient foreign key, calendar-date, slot, integer glucose value, immutable identifier, audit timestamps. A check constraint bounds the integer value; a constrained slot enumeration and unique `(user_id, date, slot)` make more than four records per user-day impossible. The index serves user/date queries. Refresh sessions store hashed/token identifiers rather than raw refresh tokens. Database permissions should give the runtime app only needed CRUD rights; migration/owner account performs DDL. The pool is shared, bounded, with appropriate connection/idle timeouts and graceful shutdown.
+`users`: normalised unique email, name, bcrypt password hash, role, creation time. `readings`: signed-in patient foreign key, calendar-date, slot, integer glucose value, immutable identifier, audit timestamps. A check constraint bounds the integer value; a constrained slot enumeration and unique `(user_id, date, slot)` make more than four records per user-day impossible. The index serves user/date queries. Refresh sessions store hashed/token identifiers rather than raw refresh tokens. Database permissions should give the runtime app only needed CRUD rights; migration/owner account performs DDL. The pool is shared, bounded, with appropriate connection/idle timeouts and graceful shutdown.
 
-A duplicate create race is not fixed by doing a prior SELECT alone: two requests can both see no record. The unique database index necessarily serializes that conflict. Return a stable conflict error and refresh the UI. Extra row locks are unnecessary for ordinary single-statement reading CRUD. For concurrent refresh-token rotation, use an atomic conditional UPDATE on the refresh-session hash. PostgreSQL takes the row lock while writing; exactly one overlapping rotation using the old hash succeeds. Register likewise creates the user and session in one atomic data-modifying SQL statement. Multi-statement workflows should use explicit transactions where necessary. A scoped idempotency key can be considered for retry-safe creates but should not introduce complexity when the unique constraint plus clear conflict handling is enough. Explain trade-offs honestly rather than claiming exactly-once semantics.
+A duplicate create race is not fixed by doing a prior SELECT alone: two requests can both see no record. The unique database index necessarily serialises that conflict. Return a stable conflict error and refresh the UI. Extra row locks are unnecessary for ordinary single-statement reading CRUD. For concurrent refresh-token rotation, use an atomic conditional UPDATE on the refresh-session hash. PostgreSQL takes the row lock while writing; exactly one overlapping rotation using the old hash succeeds. Register likewise creates the user and session in one atomic data-modifying SQL statement. Multi-statement workflows should use explicit transactions where necessary. A scoped idempotency key can be considered for retry-safe creates but should not introduce complexity when the unique constraint plus clear conflict handling is enough. Explain trade-offs honestly rather than claiming exactly-once semantics.
 
 ### Optional bonuses
 
@@ -91,9 +91,9 @@ A duplicate create race is not fixed by doing a prior SELECT alone: two requests
 
 - Never trust frontend-submitted user/role/ownership data. Recheck every protected operation, validate fields server-side, enforce constraints in SQL. This is a practical zero-trust approach, not a claim of certified enterprise Zero Trust architecture.
 - Passwords hashed with bcrypt. Short-lived JWT access token, rotating JWT refresh tokens, revocation and restricted cookie settings; keep access in memory and do not store raw tokens or password in the database or logs. Retry failed auth refresh at most once and coordinate concurrent requests, avoiding refresh loops.
-- Explicit same-origin behavior or a narrowly allowed development origin, CSRF protections for cookie-authenticated mutations, security headers, rate limits and safe errors. HTTPS is required in a real deployment; local demo omits Secure cookie only as an explicit development configuration.
+- Explicit same-origin behaviour or a narrowly allowed development origin, CSRF protections for cookie-authenticated mutations, security headers, rate limits and safe errors. HTTPS is required in a real deployment; local demo omits Secure cookie only as an explicit development configuration.
 - No third-party analytics or live patient data. Never log passwords, bearer/refresh tokens, sensitive glucose data, or secrets. Only dummy seed data. Real-world deployment needs clinical privacy/security review, stronger operational controls, retention policies and compliance evaluation.
-- Role checks enforce patient and doctor authorization. Doctor provisioning and assignment writes are owner-only. The doctor report query checks the active assignment and both roles within the same statement as aggregation; the doctor can never edit readings or call patient-only routes. See [doctor provisioning](DOCTOR.md).
+- Role checks enforce patient and doctor authorisation. Doctor provisioning and assignment writes are owner-only. The doctor report query checks the active assignment and both roles within the same statement as aggregation; the doctor can never edit readings or call patient-only routes. See [doctor provisioning](DOCTOR.md).
 
 ## 4. Design and accessibility
 
@@ -109,6 +109,6 @@ Use a purposeful, Apple-inspired visual hierarchy rather than filling every surf
 - Build frontend and backend, and run available automated tests. Prefer actual PostgreSQL integration tests to in-memory mocks. If DB runtime unavailable, clearly state what was and was not exercised.
 - UI smoke test at desktop and mobile widths with real API when possible; check keyboard/focus, load/errors, no fake reports. Confirm the demo seed and setup on a clean environment.
 
-## 6. Morning review and next steps
+## 6. Review checklist
 
-Read the root README then module files and test outputs. Run the demo, understand the request flow, and make your own review changes. Review and disclose the AI assistance appropriately; the employer may ask you to explain and independently modify the project. The assessment requires a GitHub repo with meaningful commits and a screenshot or video. Publishing and employer email are separate, unapproved external actions. Do not use any company source code, credentials or data for the assessment. Confirm the compensation range before investing more interview time or taking on extra bonus scope.
+Read the [root README](../README.md), feature READMEs and [test matrix](TEST_CASES.md). Run the demo, trace a create/read/update/delete request and check the test evidence. The assessment asks for a public GitHub repository with meaningful commits plus screenshots or a short recording. Use only fictional data, and do not include company source code or secrets.

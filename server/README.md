@@ -2,7 +2,7 @@
 
 Node.js 22+ / Express 5 / TypeScript / PostgreSQL 14+. API prefix: `/api`.
 The backend is a modular MVC API. Controllers handle HTTP and cookies; services
-enforce application policy; models own parameterized SQL; schemas validate
+enforce application policy; models own parameterised SQL; schemas validate
 request input. PostgreSQL is the source of truth.
 
 ## Setup and run
@@ -45,6 +45,10 @@ by re-authenticating; a browser sharing its cookie across several tabs can race.
 | PATCH | /api/readings/:id | at least one of date,slot,value | reading |
 | DELETE | /api/readings/:id | bearer | 204 |
 | GET | /api/reports?date=YYYY-MM-DD | bearer | daily,monthToDate,monthly |
+| GET | /api/reports/range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD | patient bearer | {startDate,endDate,stats} |
+| GET | /api/reports/trend?date=YYYY-MM-DD | patient bearer | {startDate,endDate,readings} |
+| GET | /api/doctor/patients | doctor bearer | {patients} |
+| GET | /api/doctor/patients/:patientId/reports?date=YYYY-MM-DD | doctor bearer, assigned patient | daily,monthToDate,monthly |
 
 History uses server-side LIMIT/OFFSET, default page 1 and limit 20; maximum
 page 100000 and limit 100. Optional date with pagination is supported.
@@ -96,11 +100,11 @@ email/slot 409, rate limiting 429.
   an app with direct credentials must be treated as trusted service code.
   The brief does not require full HIPAA/compliance certification. No real data.
 
-The optional custom report route is `GET /api/reports/range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` (bearer auth). It returns `{startDate,endDate,stats:{highest,lowest,average,count}}` calculated in one parameterized SQL query using inclusive dates and the authenticated patient ID. Invalid, reversed, or future dates are rejected. The original report route is unchanged.
+The optional custom report route is `GET /api/reports/range?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` (bearer auth). It returns `{startDate,endDate,stats:{highest,lowest,average,count}}` calculated in one parameterised SQL query using inclusive dates and the authenticated patient ID. Invalid, reversed, or future dates are rejected. The original report route is unchanged.
 
 ## Tests
 
-`npm test` executes eleven HTTP tests through the Express entry point and real
+`npm test` executes HTTP integration tests through the Express entry point and real
 PostgreSQL SQL using an isolated in-memory PGlite (Postgres WASM) engine.
 The suite covers auth, hash storage, JWT expiration/rotation, origin rejection,
 patient isolation, input validation, slot duplicates, reading CRUD,
@@ -162,3 +166,7 @@ scheduler upsert, actual Worker processing, retry and idempotency, then removes
 only that queue. It uses disposable embedded PostgreSQL for test tables,
 not production patient data. The real Redis test skips if that environment
 variable is absent. Use a dedicated local test Redis only.
+
+## Feature notes
+
+See [authentication](../docs/authentication/README.md), [readings](../docs/readings/README.md), [reports](../docs/reports/README.md), [Redis](../docs/redis/README.md), [BullMQ](../docs/bullmq/README.md), [doctor access](../docs/doctor/README.md) and [database security](../docs/database/README.md). Current results are in the [verification notes](../docs/VERIFICATION.md).

@@ -32,7 +32,7 @@ function setup(overrides: Options = {}) {
       onCancel={onCancel}
       onSaved={onSaved}
       {...overrides}
-    />,
+    />
   );
   return {
     user,
@@ -80,14 +80,18 @@ describe('ReadingEditor — rendered form behavior', () => {
     await user.selectOptions(slot, 'after_lunch');
     await user.type(glucose, '142');
     await user.click(screen.getByRole('button', { name: 'Add reading' }));
-    expect(screen.getByRole('alert').textContent).toContain('You already have an After lunch reading for this date.');
+    expect(screen.getByRole('alert').textContent).toContain(
+      'You already have an After lunch reading for this date.'
+    );
     expect(create).not.toHaveBeenCalled();
   });
 
   it('submits the selected date, time slot and numeric reading, then signals completion', async () => {
     create.mockResolvedValue(saved);
     const { user, slot, glucose, onSaved } = setup();
-    expect(screen.getByRole('button', { name: /Date: .*12 December 2024.*Open calendar/i })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Date: .*12 December 2024.*Open calendar/i })
+    ).toBeTruthy();
     await user.selectOptions(slot, 'after_lunch');
     await user.type(glucose, '142');
     await user.click(screen.getByRole('button', { name: 'Add reading' }));
@@ -106,17 +110,25 @@ describe('ReadingEditor — rendered form behavior', () => {
     await user.type(glucose, '117');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-    expect(update).toHaveBeenCalledExactlyOnceWith(original.id, { date, slot: 'morning', value: 117 });
+    expect(update).toHaveBeenCalledExactlyOnceWith(original.id, {
+      date,
+      slot: 'morning',
+      value: 117,
+    });
     expect(create).not.toHaveBeenCalled();
   });
 
   it('surfaces an API failure, preserves input, and allows retry', async () => {
-    create.mockRejectedValueOnce(new Error('Network unavailable. Try again.')).mockResolvedValueOnce(saved);
+    create
+      .mockRejectedValueOnce(new Error('Network unavailable. Try again.'))
+      .mockResolvedValueOnce(saved);
     const { user, glucose, slot, onSaved } = setup();
     await user.selectOptions(slot, 'after_lunch');
     await user.type(glucose, '142');
     await user.click(screen.getByRole('button', { name: 'Add reading' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Network unavailable. Try again.');
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Network unavailable. Try again.'
+    );
     expect(glucose.value).toBe('142');
     expect(slot.value).toBe('after_lunch');
     expect(onSaved).not.toHaveBeenCalled();
@@ -138,7 +150,12 @@ describe('ReadingEditor — rendered form behavior', () => {
 
   it('disables the submit and cancel controls while a request is pending and prevents duplicate clicks', async () => {
     let resolve!: (reading: Reading) => void;
-    create.mockImplementation(() => new Promise<Reading>(done => { resolve = done; }));
+    create.mockImplementation(
+      () =>
+        new Promise<Reading>((done) => {
+          resolve = done;
+        })
+    );
     const { user, glucose, onSaved } = setup();
     await user.type(glucose, '108');
     const submit = screen.getByRole('button', { name: 'Add reading' }) as HTMLButtonElement;

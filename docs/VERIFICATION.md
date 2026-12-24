@@ -1,72 +1,48 @@
-# Verification record — 22–23 December 2026
+# Verification
 
-## Tested results
+## Final review — 24 December 2026
 
-| Area | Actual verification | Result |
-|---|---|---|
-| Backend | `npm run build` (TypeScript) | Passed |
-| Backend | `npm test` — 15 automated tests with PGlite + real Redis/BullMQ (one queue test opt-in) | 15/15 passed |
-| Frontend | `npm run build` (TypeScript + Vite production bundle) | Passed |
-| Frontend | `npm test` — 16 unit tests (validation, calendar math, keyboard date navigation, damped spring, monthly trend), 10 rendered component tests with React Testing Library + user-event | 26/26 passed |
-| Real PostgreSQL | Disposable local PostgreSQL 17.12 via temporary embedded server binary; actual `pg` network pool, migrations, grants and seed | Passed |
-| Real PostgreSQL permissions | Runtime user attempted CREATE TABLE and was denied (SQLSTATE 42501) | Passed |
-| Real HTTP API | Concurrent duplicate creates returned 201 + 409; one record persisted | Passed |
-| Real HTTP API | Isolation: independent patient cannot see, edit or delete another's record | Passed |
-| Real HTTP API | Daily, month-to-date, prior-month aggregates and range boundaries | Passed |
-| Real HTTP API | Out-of-range/fractional/future-date validation | Passed |
-| Real HTTP API | Custom date range: inclusive cross-month totals, patient isolation and invalid date rejection | Passed |
-| Real HTTP API | Paginated history with total count, ordered non-overlapping pages, invalid bounds and patient isolation | Passed |
-| Real HTTP API | Monthly trend, chronological real readings, patient isolation | Passed |
-| Real Redis | Cache hit, TTL, revision invalidation on create/edit/delete, patient key isolation, browser no-store | Passed |
-| Real BullMQ/Redis + PostgreSQL | Daily scheduler and worker execution, less-than-four rule, doctor exclusion, idempotent log | Passed |
-| Doctor role | Owner-controlled assignment, signup spoof rejection, role guard, unassigned and revoked denial | Passed |
-| Real HTTP API | Concurrent refresh rotation produced one success and one rejection; subsequent logout/reuse rejected | Passed |
-| Browser | Real localhost Vite + Express + PostgreSQL: seeded login and journal, validation, create/edit/delete, three reports, refresh on reload, sign-out, protected route | Passed |
-| Browser | Custom calendar keyboard navigation, future-month block, focus return and nested dialog Esc; history page-size and forward/back controls | Passed |
-| Browser | Custom date range selection, same-day report totals, responsive tab layout | Passed |
-| Browser | Actual Recharts monthly trend and doctor role workspace; responsive widths 320/375/390/768/1024/1440; patient route protection | Passed |
-| Browser | No uncaught JS page exceptions in tested flows | Passed |
+The source was formatted for readability before the final test run. Authentication and request-state identifiers were clarified, and short comments were added for the concurrency safeguards. The API contract, database schema, dependencies and UI colour palette were not changed.
 
-The reading-form component suite uses jsdom and simulates user input with the actual React form, validators and event handlers; only the API service boundary is mocked. It covers blank input, lower/upper bounds, decimals, duplicates, valid creation, editing, API failure and retry, cancellation and pending-request protection. Real HTTP and browser smoke tests separately exercise the actual network/database and custom calendar.
+| Check | Result | Command output |
+| --- | --- | --- |
+| Backend TypeScript build | Passed | [Live services log](test-evidence/2026-12-24-live-services.txt) |
+| Backend automated suite with real Redis enabled | 15 passed, 0 failed, 0 skipped | [Backend test log](test-evidence/2026-12-24-backend-tests.txt) |
+| Frontend TypeScript/Vite build | Passed | [Frontend test log](test-evidence/2026-12-24-client-tests.txt) |
+| Frontend automated suite | 26 passed, 0 failed | [Frontend test log](test-evidence/2026-12-24-client-tests.txt) |
+| Networked PostgreSQL 17.12 | Migrations, restricted application role, seed and HTTP smoke checks passed | [Live services log](test-evidence/2026-12-24-live-services.txt) |
+| Redis 7.2.8 report cache | Hit, expiry, isolation, invalidation, outage fallback and recovery passed | [Live services log](test-evidence/2026-12-24-live-services.txt) |
+| Actual BullMQ 6.9.0 worker and Redis + PostgreSQL | Scheduler, queue processing, retry, patient filtering, persistent logs and replay passed | [Backend log](test-evidence/2026-12-24-backend-tests.txt), [live services log](test-evidence/2026-12-24-live-services.txt) |
+| Chromium patient and doctor browser smoke tests | Both passed, including representative responsive views | [Browser log](test-evidence/2026-12-24-browser-tests.txt) |
 
-The live HTTP test is `scripts/live-smoke.mjs`. The browser smoke test is `scripts/browser-smoke.mjs`, using Playwright for the local test application (not external sites). Existing test run used an isolated PostgreSQL server and headless Chromium packaged for the cloud environment. No employer system, public hosting, or real medical data was involved.
+The automated total is 41 tests (15 backend and 26 frontend). The backend suite uses PGlite for the SQL tests, including the job retry case with real Redis. Separate live smoke tests use an actual networked PostgreSQL database, Redis and the BullMQ worker. These checks are additional to the 41 automated cases.
 
-### Reproduce browser checks on your computer
+## What the live checks show
 
-Start disposable local PostgreSQL, migrate and seed, then start backend on localhost:3000 and frontend on localhost:5173. From project root:
+- **PostgreSQL:** real migrations and grants, seed and health check; concurrent duplicate creates returned one success and one conflict; a patient could not access another patient's readings; date ranges and averages matched the expected results; refresh rotation allowed only one request to succeed.
+- **Redis:** the first report populated a cache key with a TTL. The next request increased Redis's own hit counter. Creating, editing and deleting readings changed the revision so the API returned new statistics. Separate patients had separate cache entries; browser responses were marked `no-store`.
+- **Redis outage:** a cached average of 101 was warmed, Redis was stopped, and a reading was updated to 131. The API returned HTTP 200 with 131 while Redis was down. After restart it still returned 131; another request increased the Redis hit counter. PostgreSQL remained the source of truth. See the [safe outage reproduction steps](test-evidence/2026-12-24-redis-outage-reproduction.md).
+- **BullMQ:** the scheduler was registered twice and remained a single scheduler. An actual worker processed the queued reminder job against PostgreSQL. Patients with zero or three readings qualified; a patient with four readings and doctor accounts did not. Replaying the job inserted no additional rows. The separate queue integration test deliberately fails the first processing attempt and verifies retry.
+- **Doctor access:** automated tests verified role guards, assignments, unassigned access denial, immediate denial after assignment revocation and prevention of patient self-promotion.
 
-```sh
-npm ci
-npx playwright-core install chromium
-npm run test:api
-npm run test:browser
-```
+All test data is fictional. The log files contain the command output and pass/exit information from the disposable local environment. Local workspace paths may be shortened for sharing; no test output or pass/fail counts have been altered.
 
-Alternatively set `PLAYWRIGHT_CHROMIUM_PATH` to a locally installed compatible Chromium executable. The smoke tests create fictional accounts and modify only seeded demo data; do not point them at a production or shared database. Use the default demo credentials and an untouched `demo@example.test` user with the three seeded daily readings for browser verification. The tests save screenshots under `docs/screenshots/`.
+## Browser checks and screenshots
 
-## Screenshots (real local app with synthetic seed data)
+The initial local browser verification on 23 December exercised login, journal CRUD, report periods and custom range, keyboard calendar navigation, pagination, charts, doctor-only navigation and sign-out. It also checked representative 320, 375, 390, 768, 1024 and 1440 px widths for horizontal overflow in the chart and doctor layouts. There were no uncaught page exceptions in those flows.
 
-- `01-login.png`: login page.
-- `02-journal.png`: date selector and the four reading slots.
-- `03-reports.png`: report statistics based on real API results after CRUD.
-- `04-mobile-reports.png`: responsive report view with synthetic readings.
-- `05-calendar.png`: the new custom, theme-aware calendar.
-- `06-history.png`: paginated reading history, six synthetic records and five per page.
-- `07-custom-range.png`: additional custom date-range report and clipboard count icon.
-- `08-monthly-chart.png`, `09-tablet-chart.png`, `10-mobile-chart.png`: actual monthly line chart rendered at desktop, tablet and mobile widths.
-- `doctor-desktop.png`, `doctor-mobile.png`: assigned-patient doctor report portal.
-- `backend-test-evidence.png`: rendered actual test-output excerpt for Redis, BullMQ and doctor access. Full recorded check lines: `integration-test-results.txt` and `reminder-test-results.txt`.
+The 24 December browser rerun passed all patient and doctor smoke checks. All 12 app captures were refreshed from that run. The [browser output](test-evidence/2026-12-24-browser-tests.txt) records each check and both successful exit codes.
 
-The new palette proposal remains pending approval; screenshots retain the existing colours.
+The screenshot gallery in the [project README](../README.md#screenshots) contains actual running-app captures with fictional data. Device headings refer to browser viewport widths, not physical hardware. The older backend test-results image is a rendered excerpt of earlier actual output; the text logs above are the evidence from the latest execution.
 
-## Intentional trade-offs and remaining checks
+## Run the checks locally
 
-- The UI is **Apple Liquid Glass-inspired, not a pixel-perfect native Apple or full Liquid Rust WebGPU renderer**. It includes 50%-opacity glass material, a static Snell-law-inspired bevel displacement map in compatible browsers, a numerically integrated damped spring on the segmented control that stops at rest and respects reduced motion, and CSS fallbacks. The full Rust/WASM WebGPU library requires an actual rendered content texture and more complex compositing of live DOM. No GPU/FPS benchmark or native visual-equivalence claim was made. This is the main remaining design difference from the original showcase.
-- Idempotency-Key persistence was not added: the four-slot constraint and 409 conflict handling already prevent duplicate data effects. A future system promising identical response replay would add scoped request keys and expiry.
-- The refresh JWT is rotated atomically; access JWTs remain valid until their short expiry after logout. Concurrent refreshes across browser tabs may cause a stale refresh rejection; the frontend coordinates concurrent refresh requests within one tab. Production could add cross-tab coordination or a session-revocation strategy. The doctor role is separately provisioned and its live assignment checks prevent unassigned access; role/token revocation beyond these checks remains a production consideration.
-- Do not expose the demo database publicly. Optional Docker Compose configuration was prepared, syntax shell-checked, and equivalent SQL was exercised against real PostgreSQL; Docker itself was not installed in the test environment. Verify Compose on your machine. Multi-replica rate limiting, full load testing, native Postgres production deployment, HTTPS/cookie behavior in a deployed environment, and clinical security/privacy compliance remain out of scope.
-- The mandatory scope and requested extras (custom calendar and custom range) are complete and tested. Pagination, charts, React Testing Library, Redis caching, BullMQ and doctor bonuses are implemented; the optional infrastructure-only Compose setup is provided, but Docker itself was unavailable for execution. See [test-case matrix](TEST_CASES.md). The project should be reviewed by Kalyan independently before publication and submission; do not represent AI-assisted work as solely independently authored.
+Follow the [setup guide](../README.md#local-setup-windows-powershell) to start a disposable database, apply migrations/grants and seed it. The [test cases](TEST_CASES.md) contain the commands, expected results and limits. With Redis stopped, the core HTTP API should still work; a worker requires Redis to run.
 
-## Submission status
+## Limits of this verification
 
-No public GitHub repository has been created and no employer submission or reply has been sent. Review the source and tests, make any necessary changes, and decide on legitimate incremental commits. If publishing the final repo, confirm no secrets, real data or private company source are included. Supply the repo, README, `.env.example`, demo seed and screenshot(s) or a brief recording as requested by the employer.
+- Docker Compose was configured for PostgreSQL and Redis but Docker was not available to execute it. The services were started separately and tested.
+- The browser checks use Chromium viewport emulation. Physical devices, all browser engines and production load were not tested.
+- The interface is Apple Liquid Glass-inspired; it uses a spring animation and optical bevel effect with fallbacks, not a full native Apple or Liquid Rust renderer. There is no measured FPS claim.
+- The reminder worker writes logs only. There is no external notification delivery, no clinical decision support, and no production privacy or compliance claim.
+- The application role is limited, but PostgreSQL native row-level security is not implemented. Cross-tab refresh coordination and immediate access token revocation remain possible improvements.
