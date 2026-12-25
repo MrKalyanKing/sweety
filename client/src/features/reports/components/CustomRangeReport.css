@@ -1,0 +1,63 @@
+.custom-range {
+  display: grid;
+  gap: 12px;
+}
+.custom-range .panel-heading {
+  padding-bottom: 0;
+}
+.custom-range .panel-heading p {
+  margin-top: 5px;
+}
+.custom-range-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.custom-range-fields > .button {
+  min-height: 47px;
+}
+.report-tabs {
+  max-width: 100%;
+}
+.report-tabs button {
+  white-space: nowrap;
+}
+@media (max-width: 660px) {
+  .report-tabs {
+    width: 100%;
+    gap: 1px;
+  }
+  .report-tabs button {
+    min-width: 0;
+    flex: 1;
+    padding: 9px 4px;
+    font-size: clamp(0.65rem, 2.8vw, 0.8rem);
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .custom-range-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .custom-range-fields > .button {
+    grid-column: 1/-1;
+  }
+  .custom-range .calendar-trigger {
+    gap: 6px;
+    padding: 7px 8px;
+  }
+  .custom-range .calendar-trigger > span span {
+    font-size: 0.78rem;
+  }
+}
+.report-tabs {
+  overflow: hidden;
+  min-width: 0;
+}
+.report-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.custom-range .calendar-trigger > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

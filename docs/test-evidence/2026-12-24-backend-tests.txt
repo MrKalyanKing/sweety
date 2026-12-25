@@ -1,0 +1,34 @@
+Test started (UTC): 2026-12-24T12:11:22.765Z
+Actual Redis 7.2.8; REMINDER_TEST_REDIS_URL is enabled (isolated DB 2).
+
+$ npm test
+
+> sweety-server@0.1.0 test
+> node --import tsx --test tests/*.test.ts
+
+✔ date parsing and report window handle leap dates and year rollover (2558.136191ms)
+✔ register; bcrypt storage; duplicate normalized email rejected; valid login (1712.843281ms)
+✔ refresh cookie rotates atomically, old token rejected and logout revokes session (32.779121ms)
+✔ protected API rejects missing, expired and wrong-type tokens (13.213476ms)
+✔ validates reading bounds, integer, slot, date and forbidden userId (43.928427ms)
+✔ concurrent duplicate readings rejected; list and edit owned reading only (32.026401ms)
+✔ reports provide precise ranges, aggregate statistics, slot order and isolation (44.467143ms)
+✔ all four slots allowed and backend database constraint rejects a fifth duplicate (25.295211ms)
+✔ history pagination uses stable order, exact patient-only total and pages (75.038067ms)
+✔ pagination rejects malformed, unsafe and oversized parameters; remains authenticated (491.955363ms)
+✔ custom date range includes both endpoints, excludes other patients and handles empty results (33.19746ms)
+✔ doctor login, role guard, patient assignments and live revocation (3021.021972ms)
+✔ reminder schedule derives the correct local date near UTC midnight (19.831985ms)
+✔ daily reminder SQL logs incomplete patients once per date and skips doctors (2714.364456ms)
+✔ real BullMQ scheduler, worker, retry and idempotency against isolated Redis queue (1104.809416ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5654.670433
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+Exit code: 0
